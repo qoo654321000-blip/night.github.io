@@ -286,7 +286,11 @@ function renderCart() {
   updateUXProgressStep(false);
 }
 
-async function handleOrderSubmit(e) {
+async function handleOrderSubmit(e) {if (!AppState.currentMember) {
+  showToast('請先登入或註冊會員，才能送出訂購單喔！', 'warning');
+  openMemberAuthModal();
+  return;
+}
   e.preventDefault();
   if (AppState.shopSettings.paused) {
     showToast(AppState.shopSettings.pausedText || '目前暫停接單中！', 'warning');
