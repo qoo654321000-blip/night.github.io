@@ -816,6 +816,30 @@
     </div>
   </div>
 
+
+  <!-- 彈出視窗 8：未登入下單攔截提示框 -->
+  <div id="login-required-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-amber-300 shadow-2xl max-w-sm w-full p-6 space-y-4 text-center animate-pop">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+        <i class="ph-fill ph-lock-key text-3xl"></i>
+      </div>
+      <div class="space-y-1.5">
+        <h4 class="text-lg font-black text-slate-800">請登入會員再下單</h4>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          為保障配送與訂單安全，需先登入或註冊「動感的美」會員帳號後才能送出訂購單喔！
+        </p>
+      </div>
+      <div class="flex flex-col gap-2 pt-1">
+        <button type="button" onclick="proceedToMemberLoginFromPrompt()" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm shadow-xs">
+          立即前往登入 / 註冊會員
+        </button>
+        <button type="button" onclick="closeLoginRequiredModal()" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+          先繼續瀏覽商品
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-box" class="fixed top-20 inset-x-0 z-50 pointer-events-none flex flex-col items-center gap-2 px-4"></div>
 
   <!-- 載入模組化服務層 -->

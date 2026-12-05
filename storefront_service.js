@@ -293,13 +293,31 @@ function renderCart() {
   updateUXProgressStep(false);
 }
 
+function openLoginRequiredModal() {
+  const modal = document.getElementById('login-required-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+  } else if (typeof openMemberAuthModal === 'function') {
+    openMemberAuthModal();
+  }
+}
+
+function closeLoginRequiredModal() {
+  const modal = document.getElementById('login-required-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function proceedToMemberLoginFromPrompt() {
+  closeLoginRequiredModal();
+  if (typeof openMemberAuthModal === 'function') {
+    openMemberAuthModal();
+  }
+}
+
 async function handleOrderSubmit(e) {
   e.preventDefault();
   if (!AppState.currentMember) {
-    showToast('請先登入或註冊會員帳號，才能送出訂購單喔！', 'warning');
-    if (typeof openMemberAuthModal === 'function') {
-      openMemberAuthModal();
-    }
+    openLoginRequiredModal();
     return;
   }
   if (AppState.shopSettings.paused) {
