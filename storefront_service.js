@@ -843,3 +843,15 @@ async function simulatePayOrder(orderId) {
   searchCustomerOrders();
   showToast(`訂單 ${orderId} 已完成付款核銷（序號：${order.tradeNo}）！`, 'success');
 }
+
+
+function clearReceiptCard() {
+  AppState.latestOrderId = null;
+  const card = document.getElementById('receipt-card');
+  if (card) card.classList.add('hidden');
+  const details = document.getElementById('receipt-details');
+  if (details) details.innerHTML = '';
+  const payBox = document.getElementById('receipt-pay-action-box');
+  if (payBox) payBox.innerHTML = '';
+  showToast('已清除訂購單憑證顯示', 'info');
+}
