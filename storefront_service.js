@@ -253,6 +253,13 @@ function renderCart() {
   document.getElementById('calc-grand-total').textContent = totals.grandTotal.toLocaleString();
   document.getElementById('mobile-bar-summary').textContent = `已選 ${totals.totalBoxes} 箱 • NT$ ${totals.grandTotal.toLocaleString()}`;
 
+  const submitBtn = document.getElementById('btn-submit-order');
+  if (submitBtn) {
+    submitBtn.innerHTML = AppState.currentMember
+      ? `<i class="ph-fill ph-paper-plane-tilt text-xl"></i> <span>確認送出訂購單</span>`
+      : `<i class="ph-fill ph-lock-key text-xl"></i> <span>請先登入會員再送出訂購單</span>`;
+  }
+
   const nudgeEl = document.getElementById('cart-nudge-text');
   if (totals.totalBoxes === 0) {
     nudgeEl.textContent = r.freeShippingMinBoxes > 0
@@ -286,12 +293,15 @@ function renderCart() {
   updateUXProgressStep(false);
 }
 
-async function handleOrderSubmit(e) {if (!AppState.currentMember) {
-  showToast('請先登入或註冊會員，才能送出訂購單喔！', 'warning');
-  openMemberAuthModal();
-  return;
-}
+async function handleOrderSubmit(e) {
   e.preventDefault();
+  if (!AppState.currentMember) {
+    showToast('請先登入或註冊會員帳號，才能送出訂購單喔！', 'warning');
+    if (typeof openMemberAuthModal === 'function') {
+      openMemberAuthModal();
+    }
+    return;
+  }
   if (AppState.shopSettings.paused) {
     showToast(AppState.shopSettings.pausedText || '目前暫停接單中！', 'warning');
     return;
