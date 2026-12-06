@@ -13,6 +13,7 @@ const SITE_I18N = {
     brandBadge: '台灣製造・箱裝水專賣',
     brandSub: '動感的美・加吉利品牌箱購 • 288cc / 600cc / 1500cc 專車直送 💧',
     navFortune: '今日喝水籤',
+    btnWheel: '🎡 幸運折扣輪盤',
     navMember: '會員登入/註冊',
     navOrders: '查詢訂單 / 退貨',
     heroBadge: '台灣在地製造產銷合一・家庭囤水・企業批發・活動賽事專車直送',
@@ -84,6 +85,7 @@ const SITE_I18N = {
     brandBadge: 'Made in TW • Case Water',
     brandSub: 'Donggan Beauty & Jiajili • 288cc / 600cc / 1500cc Direct Delivery 💧',
     navFortune: 'Water Fortune',
+    btnWheel: '🎡 Discount Wheel',
     navMember: 'Member Login',
     navOrders: 'Orders / RMA',
     heroBadge: 'Taiwan Local Manufacturing • Home, Office & Event Case Delivery',
@@ -155,6 +157,7 @@ const SITE_I18N = {
     brandBadge: 'Hecho en TW • Agua en Caja',
     brandSub: 'Donggan Beauty y Jiajili • 288cc / 600cc / 1500cc Entrega Directa 💧',
     navFortune: 'Fortuna del Agua',
+    btnWheel: '🎡 Ruleta Descuento',
     navMember: 'Acceso Cliente',
     navOrders: 'Pedidos / RMA',
     heroBadge: 'Fabricación Local • Entrega a Hogar, Oficina y Eventos',
@@ -226,6 +229,7 @@ const SITE_I18N = {
     brandBadge: '台湾製造・ケース水専門店',
     brandSub: '動感的美・加吉利 • 288cc / 600cc / 1500cc ケース直送 💧',
     navFortune: 'お水おみくじ',
+    btnWheel: '🎡 割引ルーレット',
     navMember: '会員ログイン',
     navOrders: '注文・返品照会',
     heroBadge: '国内一貫製造・ご家庭・オフィス・イベント向けケース直送',
@@ -370,12 +374,31 @@ function calculateOrderTotals(itemsArray) {
     totalBoxes += item.qty;
     subtotal += item.price * item.qty;
   });
-  const discount = (r.discountEnabled && totalBoxes >= r.discountMinBoxes)
+
+  const bulkDiscount = (r.discountEnabled && totalBoxes >= r.discountMinBoxes)
     ? Math.round(subtotal * ((100 - r.discountPercent) / 100))
     : 0;
+
+  let wheelDiscount = 0;
+  const win = AppState.activeWheelDiscount;
+  if (win && totalBoxes > 0) {
+    const fold = parseFloat(win.discountFold);
+    if (!isNaN(fold) && fold > 0 && fold < 10) {
+      wheelDiscount = Math.round(subtotal * ((10 - fold) / 10));
+    }
+  }
+
+  // 若同時符合滿箱批發與輪盤折扣，自動為客戶擇優取折扣金額較高者
+  let discount = bulkDiscount;
+  let appliedDiscountSource = bulkDiscount > 0 ? 'bulk' : 'none';
+  if (wheelDiscount > 0 && wheelDiscount >= bulkDiscount) {
+    discount = wheelDiscount;
+    appliedDiscountSource = 'wheel';
+  }
+
   const shipping = totalBoxes === 0 ? 0 : (totalBoxes >= r.freeShippingMinBoxes ? 0 : r.shippingFee);
-  const grandTotal = subtotal - discount + shipping;
-  return { totalBoxes, subtotal, discount, shipping, grandTotal };
+  const grandTotal = Math.max(0, subtotal - discount + shipping);
+  return { totalBoxes, subtotal, discount, shipping, grandTotal, appliedDiscountSource, bulkDiscount, wheelDiscount };
 }
 
 function getDefaultWaterSVG(category = 'pure', volumeCc = 600, size = 84) {
@@ -544,6 +567,10 @@ function setCartQty(prodId, rawVal) {
 function clearCartItems() {
   if (Object.keys(AppState.cart).length === 0) return;
   AppState.cart = {};
+  if (AppState.activeWheelDiscount) {
+    AppState.activeWheelDiscount = null;
+    sessionStorage.removeItem(STORAGE_KEYS.WHEEL_WIN);
+  }
   renderProducts();
   renderCart();
   showToast('已清空購物車商品', 'info');
@@ -580,6 +607,24 @@ function renderCart() {
 
   document.getElementById('calc-box-count').textContent = totals.totalBoxes;
   document.getElementById('calc-subtotal').textContent = totals.subtotal.toLocaleString();
+  const discLabelEl = document.getElementById('calc-discount-label');
+  if (discLabelEl) {
+    if (totals.appliedDiscountSource === 'wheel' && AppState.activeWheelDiscount) {
+      discLabelEl.textContent = `🎡 輪盤幸運折扣 (${AppState.activeWheelDiscount.label})`;
+    } else {
+      discLabelEl.textContent = r.discountEnabled ? `滿 ${r.discountMinBoxes} 箱批發 ${foldText}` : '批發折扣 (未啟用)';
+    }
+  }
+  const wheelBanner = document.getElementById('cart-wheel-badge-bar');
+  if (wheelBanner) {
+    if (AppState.activeWheelDiscount) {
+      wheelBanner.classList.remove('hidden');
+      document.getElementById('cart-wheel-badge-text').textContent =
+        `🎉 已套用輪盤中獎優惠：【${AppState.activeWheelDiscount.label}】（結帳自動折抵）`;
+    } else {
+      wheelBanner.classList.add('hidden');
+    }
+  }
   document.getElementById('calc-discount').textContent = totals.discount.toLocaleString();
   document.getElementById('calc-shipping').textContent = totals.shipping === 0 && totals.totalBoxes > 0 ? `免運費 (省 $${r.shippingFee})` : `NT$ ${totals.shipping}`;
   document.getElementById('calc-grand-total').textContent = totals.grandTotal.toLocaleString();
@@ -821,7 +866,7 @@ async function handleOrderSubmit(e) {
     payment,
     paymentStatus: payment.includes('貨到付款') ? '貨到待收' : '未付款',
     tradeNo: '',
-    note: note || '無',
+    note: [note, AppState.activeWheelDiscount ? `輪盤折扣:${AppState.activeWheelDiscount.label}` : ''].filter(Boolean).join(' ｜ ') || '無',
     items,
     ...totals,
     refundedAmount: 0,
@@ -847,6 +892,10 @@ async function handleOrderSubmit(e) {
   if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
 
   AppState.cart = {};
+  if (AppState.activeWheelDiscount) {
+    AppState.activeWheelDiscount = null;
+    sessionStorage.removeItem(STORAGE_KEYS.WHEEL_WIN);
+  }
   renderProducts();
   renderCart();
   recordGuestRecentOrderId(orderId);
@@ -1350,4 +1399,137 @@ function clearReceiptCard() {
   const payBox = document.getElementById('receipt-pay-action-box');
   if (payBox) payBox.innerHTML = '';
   showToast('已清除訂購單憑證顯示', 'info');
+}
+
+
+// --- 6 格幸運折扣輪盤（後台可自訂折數，抽中即時套用購物車） ---
+function openLuckyWheelModal() {
+  if (AppState.wheelConfig && AppState.wheelConfig.enabled === false) {
+    showToast('目前輪盤抽獎活動尚未開放喔！', 'info');
+    return;
+  }
+  const modal = document.getElementById('lucky-wheel-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  drawLuckyWheelCanvas();
+  updateWheelResultBox();
+}
+
+function closeLuckyWheelModal() {
+  if (AppState.isWheelSpinning) return;
+  const modal = document.getElementById('lucky-wheel-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function drawLuckyWheelCanvas() {
+  const canvas = document.getElementById('lucky-wheel-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const slots = (AppState.wheelConfig && Array.isArray(AppState.wheelConfig.slots) && AppState.wheelConfig.slots.length === 6)
+    ? AppState.wheelConfig.slots
+    : DEFAULT_WHEEL_CONFIG.slots;
+
+  const size = canvas.width;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = cx - 8;
+  const sliceAngle = (2 * Math.PI) / 6;
+
+  ctx.clearRect(0, 0, size, size);
+
+  slots.forEach((slot, i) => {
+    // 讓第 0 格中心對齊正上方 (-90度)
+    const startAngle = -Math.PI / 2 - sliceAngle / 2 + i * sliceAngle;
+    const endAngle = startAngle + sliceAngle;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = slot.color || ['#F43F5E', '#0284C7', '#0D9488', '#D97706', '#7C3AED', '#E11D48'][i % 6];
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+
+    // 繪製文字
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(startAngle + sliceAngle / 2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 18px "Noto Sans TC", sans-serif';
+    ctx.fillText(slot.label || `${slot.discountFold} 折`, radius - 22, 6);
+    ctx.restore();
+  });
+
+  // 外框圓環
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#FDE047';
+  ctx.stroke();
+}
+
+function spinLuckyWheel() {
+  if (AppState.isWheelSpinning) return;
+  const slots = (AppState.wheelConfig && AppState.wheelConfig.slots) || DEFAULT_WHEEL_CONFIG.slots;
+  const winIdx = Math.floor(Math.random() * 6);
+  const wonSlot = slots[winIdx];
+
+  AppState.isWheelSpinning = true;
+  const spinBtn = document.getElementById('btn-spin-wheel');
+  if (spinBtn) {
+    spinBtn.disabled = true;
+    spinBtn.classList.add('opacity-60');
+  }
+
+  // 計算旋轉角度：轉 6 圈 (2160度) 再加上將第 winIdx 格轉到正上方指針的角度
+  const targetMod = (360 - winIdx * 60) % 360;
+  const currentMod = AppState.wheelRotationDeg % 360;
+  const delta = (targetMod - currentMod + 360) % 360;
+  AppState.wheelRotationDeg += 2160 + delta;
+
+  const canvas = document.getElementById('lucky-wheel-canvas');
+  if (canvas) {
+    canvas.style.transition = 'transform 3.8s cubic-bezier(0.15, 0.85, 0.2, 1)';
+    canvas.style.transform = `rotate(${AppState.wheelRotationDeg}deg)`;
+  }
+
+  setTimeout(() => {
+    AppState.isWheelSpinning = false;
+    if (spinBtn) {
+      spinBtn.disabled = false;
+      spinBtn.classList.remove('opacity-60');
+    }
+    AppState.activeWheelDiscount = {
+      label: wonSlot.label || `${wonSlot.discountFold} 折`,
+      discountFold: parseFloat(wonSlot.discountFold) || 9.0,
+      wonAt: new Date().toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei' })
+    };
+    sessionStorage.setItem(STORAGE_KEYS.WHEEL_WIN, JSON.stringify(AppState.activeWheelDiscount));
+    updateWheelResultBox();
+    renderCart();
+    showToast(`🎉 恭喜抽中【${AppState.activeWheelDiscount.label}】！購物車已自動套用折扣`, 'success');
+  }, 3900);
+}
+
+function updateWheelResultBox() {
+  const box = document.getElementById('wheel-result-banner');
+  const txt = document.getElementById('wheel-result-text');
+  if (!box || !txt) return;
+  if (AppState.activeWheelDiscount) {
+    box.classList.remove('hidden');
+    txt.textContent = `恭喜抽中【${AppState.activeWheelDiscount.label}】！已自動套用至右側購物車並即時試算折扣。`;
+  } else {
+    box.classList.add('hidden');
+  }
+}
+
+function clearActiveWheelDiscount() {
+  AppState.activeWheelDiscount = null;
+  sessionStorage.removeItem(STORAGE_KEYS.WHEEL_WIN);
+  updateWheelResultBox();
+  renderCart();
+  showToast('已取消輪盤折扣券', 'info');
 }

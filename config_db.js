@@ -47,6 +47,18 @@ const DEFAULT_SHOP_SETTINGS = {
   pausedText: '今日專車配送暫停接單，歡迎預定明日配送時段！'
 };
 
+const DEFAULT_WHEEL_CONFIG = {
+  enabled: true,
+  slots: [
+    { label: '5.5 折', discountFold: 5.5, color: '#F43F5E' },
+    { label: '9.5 折', discountFold: 9.5, color: '#0284C7' },
+    { label: '8.8 折', discountFold: 8.8, color: '#0D9488' },
+    { label: '8 折',   discountFold: 8.0, color: '#D97706' },
+    { label: '9 折',   discountFold: 9.0, color: '#7C3AED' },
+    { label: '7.5 折', discountFold: 7.5, color: '#E11D48' }
+  ]
+};
+
 const DEFAULT_FORTUNE_CONFIG = {
   pinnedEnabled: false,
   pinnedMessage: '',
@@ -73,6 +85,8 @@ const STORAGE_KEYS = {
   PROMO: 'donggan_water_promo_v4',
   SHOP: 'donggan_water_shop_v4',
   FORTUNE: 'donggan_water_fortune_v1',
+  WHEEL_CFG: 'donggan_water_wheel_cfg_v1',
+  WHEEL_WIN: 'donggan_water_wheel_win_v1',
   LANG: 'donggan_water_lang_v1',
   ADMIN_SESSION: 'donggan_water_admin_logged_in',
   ADMIN_TOKEN_TS: 'donggan_water_admin_login_ts',
@@ -173,6 +187,10 @@ const AppState = {
     lines: [...DEFAULT_FORTUNE_CONFIG.lines]
   },
   currentFortune: null,
+  wheelConfig: JSON.parse(JSON.stringify(DEFAULT_WHEEL_CONFIG)),
+  activeWheelDiscount: null,
+  isWheelSpinning: false,
+  wheelRotationDeg: 0,
   currentMember: null,
   cart: {},
   selectedCategory: 'ALL',
@@ -498,6 +516,15 @@ async function syncAllFromSupabase() {
           AppState.promoRules = { ...DEFAULT_PROMO_RULES, ...row.config_value };
           localStorage.setItem(STORAGE_KEYS.PROMO, JSON.stringify(AppState.promoRules));
         }
+        if (row.config_key === 'wheel_config' && row.config_value) {
+          AppState.wheelConfig = {
+            enabled: row.config_value.enabled !== false,
+            slots: Array.isArray(row.config_value.slots) && row.config_value.slots.length === 6
+              ? row.config_value.slots
+              : JSON.parse(JSON.stringify(DEFAULT_WHEEL_CONFIG.slots))
+          };
+          localStorage.setItem(STORAGE_KEYS.WHEEL_CFG, JSON.stringify(AppState.wheelConfig));
+        }
         if (row.config_key === 'fortune_config' && row.config_value) {
           AppState.fortuneConfig = {
             pinnedEnabled: !!row.config_value.pinnedEnabled,
@@ -587,6 +614,17 @@ function loadLocalFallback() {
         lines: Array.isArray(parsed.lines) && parsed.lines.length > 0 ? parsed.lines : [...DEFAULT_FORTUNE_CONFIG.lines]
       };
     }
+  } catch (e) {}
+  try {
+    const wc = localStorage.getItem(STORAGE_KEYS.WHEEL_CFG);
+    if (wc) {
+      const parsedWc = JSON.parse(wc);
+      if (Array.isArray(parsedWc.slots) && parsedWc.slots.length === 6) {
+        AppState.wheelConfig = { enabled: parsedWc.enabled !== false, slots: parsedWc.slots };
+      }
+    }
+    const ww = sessionStorage.getItem(STORAGE_KEYS.WHEEL_WIN);
+    if (ww) AppState.activeWheelDiscount = JSON.parse(ww);
   } catch (e) {}
   const curUser = sessionStorage.getItem(STORAGE_KEYS.CURRENT_MEMBER);
   if (curUser) {
@@ -725,6 +763,7 @@ async function dbSaveConfig(key, valueObj) {
   if (key === 'shop_settings') localStorage.setItem(STORAGE_KEYS.SHOP, JSON.stringify(valueObj));
   if (key === 'promo_rules') localStorage.setItem(STORAGE_KEYS.PROMO, JSON.stringify(valueObj));
   if (key === 'fortune_config') localStorage.setItem(STORAGE_KEYS.FORTUNE, JSON.stringify(valueObj));
+  if (key === 'wheel_config') localStorage.setItem(STORAGE_KEYS.WHEEL_CFG, JSON.stringify(valueObj));
   if (!db) return;
   await adminCallRpc('SAVE_CONFIG', { config_key: key, config_value: valueObj });
 }

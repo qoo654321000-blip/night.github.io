@@ -654,6 +654,51 @@ function renderAdminPromoForm() {
   document.getElementById('promo-discount-boxes').value = r.discountMinBoxes;
   document.getElementById('promo-discount-percent').value = r.discountPercent;
   document.getElementById('promo-custom-banner').value = r.customBannerText || '';
+  renderAdminWheelForm();
+}
+
+function renderAdminWheelForm() {
+  const wc = AppState.wheelConfig || DEFAULT_WHEEL_CONFIG;
+  const enEl = document.getElementById('wheel-enabled-toggle');
+  const gridEl = document.getElementById('admin-wheel-slots-grid');
+  if (!enEl || !gridEl) return;
+  enEl.checked = wc.enabled !== false;
+  const slots = Array.isArray(wc.slots) && wc.slots.length === 6 ? wc.slots : DEFAULT_WHEEL_CONFIG.slots;
+  gridEl.innerHTML = slots.map((s, idx) => `
+    <div class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="font-black text-sky-800">第 ${idx + 1} 格</span>
+        <input type="color" id="wheel-slot-color-${idx}" value="${escapeHTML(s.color || '#0284C7')}" class="w-7 h-6 rounded cursor-pointer border-0" />
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">轉盤顯示文字</label>
+        <input type="text" id="wheel-slot-label-${idx}" value="${escapeHTML(s.label || '')}" placeholder="例：5.5 折" required class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white font-bold" />
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">實際折數 (例: 5.5 = 55折 / 9 = 9折)</label>
+        <input type="number" step="0.1" min="0.5" max="9.9" id="wheel-slot-fold-${idx}" value="${s.discountFold}" required class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white font-black text-rose-600" />
+      </div>
+    </div>
+  `).join('');
+}
+
+async function saveAdminWheelForm(e) {
+  e.preventDefault();
+  const slots = [];
+  for (let i = 0; i < 6; i++) {
+    const fold = Math.min(9.9, Math.max(0.5, parseFloat(document.getElementById(`wheel-slot-fold-${i}`).value) || 9.0));
+    const label = document.getElementById(`wheel-slot-label-${i}`).value.trim() || `${fold} 折`;
+    const color = document.getElementById(`wheel-slot-color-${i}`).value || '#0284C7';
+    slots.push({ label, discountFold: fold, color });
+  }
+  AppState.wheelConfig = {
+    enabled: document.getElementById('wheel-enabled-toggle').checked,
+    slots
+  };
+  await dbSaveConfig('wheel_config', AppState.wheelConfig);
+  const btn = document.getElementById('hero-wheel-btn');
+  if (btn) btn.classList.toggle('hidden', !AppState.wheelConfig.enabled);
+  showToast('6 格輪盤折扣設定已儲存並同步雲端！', 'success');
 }
 async function savePromoRulesForm(e) {
   e.preventDefault();
