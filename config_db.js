@@ -59,6 +59,20 @@ const DEFAULT_WHEEL_CONFIG = {
   ]
 };
 
+const DEFAULT_DINO_CONFIG = {
+  bodyColor: '#34D399',
+  bellyColor: '#FEF08A',
+  spineColor: '#0284C7',
+  pinnedEnabled: false,
+  pinnedMessage: '',
+  lines: [
+    '吼嗚～口渴了嗎？恐龍店長提醒你趕快喝口水補充元氣喔！🦖💧',
+    '搬水這種重活交給動感的美專車就好，小恐龍幫你顧好每一箱水！🚚',
+    '多箱合購更划算！滿箱直接享免運與批發優惠喔～✨',
+    '今天也要像小恐龍一樣活力滿滿，記得隨時補充水分！🌿'
+  ]
+};
+
 const DEFAULT_FORTUNE_CONFIG = {
   pinnedEnabled: false,
   pinnedMessage: '',
@@ -85,6 +99,7 @@ const STORAGE_KEYS = {
   PROMO: 'donggan_water_promo_v4',
   SHOP: 'donggan_water_shop_v4',
   FORTUNE: 'donggan_water_fortune_v1',
+  DINO_CFG: 'donggan_water_dino_cfg_v1',
   WHEEL_CFG: 'donggan_water_wheel_cfg_v1',
   WHEEL_WIN: 'donggan_water_wheel_win_v1',
   LANG: 'donggan_water_lang_v1',
@@ -187,6 +202,7 @@ const AppState = {
     lines: [...DEFAULT_FORTUNE_CONFIG.lines]
   },
   currentFortune: null,
+  dinoConfig: JSON.parse(JSON.stringify(DEFAULT_DINO_CONFIG)),
   wheelConfig: JSON.parse(JSON.stringify(DEFAULT_WHEEL_CONFIG)),
   activeWheelDiscount: null,
   isWheelSpinning: false,
@@ -525,6 +541,19 @@ async function syncAllFromSupabase() {
           };
           localStorage.setItem(STORAGE_KEYS.WHEEL_CFG, JSON.stringify(AppState.wheelConfig));
         }
+        if (row.config_key === 'dino_config' && row.config_value) {
+          AppState.dinoConfig = {
+            bodyColor: row.config_value.bodyColor || DEFAULT_DINO_CONFIG.bodyColor,
+            bellyColor: row.config_value.bellyColor || DEFAULT_DINO_CONFIG.bellyColor,
+            spineColor: row.config_value.spineColor || DEFAULT_DINO_CONFIG.spineColor,
+            pinnedEnabled: !!row.config_value.pinnedEnabled,
+            pinnedMessage: row.config_value.pinnedMessage || '',
+            lines: Array.isArray(row.config_value.lines) && row.config_value.lines.length > 0
+              ? row.config_value.lines
+              : [...DEFAULT_DINO_CONFIG.lines]
+          };
+          localStorage.setItem(STORAGE_KEYS.DINO_CFG, JSON.stringify(AppState.dinoConfig));
+        }
         if (row.config_key === 'fortune_config' && row.config_value) {
           AppState.fortuneConfig = {
             pinnedEnabled: !!row.config_value.pinnedEnabled,
@@ -625,6 +654,22 @@ function loadLocalFallback() {
     }
     const ww = sessionStorage.getItem(STORAGE_KEYS.WHEEL_WIN);
     if (ww) AppState.activeWheelDiscount = JSON.parse(ww);
+  } catch (e) {}
+  try {
+    const dc = localStorage.getItem(STORAGE_KEYS.DINO_CFG);
+    if (dc) {
+      const parsedDc = JSON.parse(dc);
+      AppState.dinoConfig = {
+        bodyColor: parsedDc.bodyColor || DEFAULT_DINO_CONFIG.bodyColor,
+        bellyColor: parsedDc.bellyColor || DEFAULT_DINO_CONFIG.bellyColor,
+        spineColor: parsedDc.spineColor || DEFAULT_DINO_CONFIG.spineColor,
+        pinnedEnabled: !!parsedDc.pinnedEnabled,
+        pinnedMessage: parsedDc.pinnedMessage || '',
+        lines: Array.isArray(parsedDc.lines) && parsedDc.lines.length > 0
+          ? parsedDc.lines
+          : [...DEFAULT_DINO_CONFIG.lines]
+      };
+    }
   } catch (e) {}
   const curUser = sessionStorage.getItem(STORAGE_KEYS.CURRENT_MEMBER);
   if (curUser) {
@@ -764,6 +809,7 @@ async function dbSaveConfig(key, valueObj) {
   if (key === 'promo_rules') localStorage.setItem(STORAGE_KEYS.PROMO, JSON.stringify(valueObj));
   if (key === 'fortune_config') localStorage.setItem(STORAGE_KEYS.FORTUNE, JSON.stringify(valueObj));
   if (key === 'wheel_config') localStorage.setItem(STORAGE_KEYS.WHEEL_CFG, JSON.stringify(valueObj));
+  if (key === 'dino_config') localStorage.setItem(STORAGE_KEYS.DINO_CFG, JSON.stringify(valueObj));
   if (!db) return;
   await adminCallRpc('SAVE_CONFIG', { config_key: key, config_value: valueObj });
 }

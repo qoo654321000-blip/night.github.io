@@ -12,6 +12,11 @@
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
   <style>
     body { font-family: 'Noto Sans TC', sans-serif; background-color: #F8FAFC; color: #1E293B; scroll-behavior: smooth; }
+    @keyframes floatDino {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(1.5deg); }
+    }
+    .animate-dino { animation: floatDino 3.4s ease-in-out infinite; }
     @keyframes popIn { 0% { opacity: 0; transform: scale(0.95) translateY(6px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
     .animate-pop { animation: popIn 0.25s ease-out forwards; }
     @keyframes shakeFortune {
@@ -89,49 +94,91 @@
   <div id="storefront-view" class="flex-1 flex flex-col">
     <section id="top" class="max-w-6xl mx-auto px-4 pt-5 pb-3 w-full">
       <div class="bg-gradient-to-br from-white via-sky-50 to-teal-50/70 rounded-3xl border-2 border-sky-200 p-5 sm:p-7 shadow-xs space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div class="space-y-2 max-w-2xl">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold">
-              <i class="ph-fill ph-factory"></i> <span data-i18n="heroBadge">台灣在地製造產銷合一・家庭囤水・企業批發・活動賽事專車直送</span>
-            </span>
-            <h2 data-i18n="heroTitle" class="text-2xl sm:text-3xl font-black text-slate-800 leading-snug">
-              好水產地直送！<span class="text-sky-600">動感的美 &amp; 加吉利</span> 箱裝水線上輕鬆訂
-            </h2>
-            <p data-i18n="heroDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              涵蓋大寮、林園、東港、枋寮、三地門、恆春等專車配送路線。支援 288cc 會議杯水、600cc 標準箱與 1500cc 家庭號，線上點選箱數、備註無電梯樓層搬運，專車直接幫您送到門口！
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="hero-wheel-btn" onclick="openLuckyWheelModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
-              <i class="ph-fill ph-gift text-lg"></i> <span data-i18n="btnWheel">🎡 幸運折扣輪盤</span>
-            </button>
-            <button type="button" onclick="openWaterFortuneModal()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
-              <i class="ph-fill ph-magic-wand text-lg"></i> <span data-i18n="btnFortune">抽取今日喝水籤</span>
-            </button>
-            <button type="button" onclick="openSupportModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-sky-50 text-sky-700 border-2 border-sky-200 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
-              <i class="ph-fill ph-headset text-lg"></i> <span data-i18n="btnSupport">線上客服 / 批發詢價</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="hero-promo-badges" class="flex flex-wrap items-center gap-2"></div>
-
-        <!-- 步驟進度條 -->
-        <div class="bg-white/90 rounded-2xl border border-sky-200 p-3 max-w-xl">
-          <div class="flex items-center justify-between text-[11px] sm:text-xs font-black">
-            <div id="ux-step-1" class="flex items-center gap-1.5 text-sky-700">
-              <span class="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">1</span>
-              <span data-i18n="step1">挑選規格箱數</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- 左側品牌介紹與功能按鈕 -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="space-y-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold">
+                <i class="ph-fill ph-factory"></i> <span data-i18n="heroBadge">台灣在地製造產銷合一・家庭囤水・企業批發・活動賽事專車直送</span>
+              </span>
+              <h2 data-i18n="heroTitle" class="text-2xl sm:text-3xl font-black text-slate-800 leading-snug">
+                好水產地直送！<span class="text-sky-600">動感的美 &amp; 加吉利</span> 箱裝水線上輕鬆訂
+              </h2>
+              <p data-i18n="heroDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                涵蓋大寮、林園、東港、枋寮、三地門、恆春等專車配送路線。支援 288cc 會議杯水、600cc 標準箱與 1500cc 家庭號，線上點選箱數、備註無電梯樓層搬運，專車直接幫您送到門口！
+              </p>
             </div>
-            <div class="h-0.5 flex-1 mx-2 bg-sky-200" id="ux-bar-1"></div>
-            <div id="ux-step-2" class="flex items-center gap-1.5 text-slate-400">
-              <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">2</span>
-              <span data-i18n="step2">填寫路線與搬運條件</span>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="hero-wheel-btn" onclick="openLuckyWheelModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
+                <i class="ph-fill ph-gift text-lg"></i> <span data-i18n="btnWheel">🎡 幸運折扣輪盤</span>
+              </button>
+              <button type="button" onclick="openWaterFortuneModal()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
+                <i class="ph-fill ph-magic-wand text-lg"></i> <span data-i18n="btnFortune">抽取今日喝水籤</span>
+              </button>
+              <button type="button" onclick="openSupportModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-sky-50 text-sky-700 border-2 border-sky-200 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
+                <i class="ph-fill ph-headset text-lg"></i> <span data-i18n="btnSupport">線上客服 / 批發詢價</span>
+              </button>
             </div>
-            <div class="h-0.5 flex-1 mx-2 bg-slate-200" id="ux-bar-2"></div>
-            <div id="ux-step-3" class="flex items-center gap-1.5 text-slate-400">
-              <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">3</span>
-              <span data-i18n="step3">完成電子訂購單</span>
+
+            <div id="hero-promo-badges" class="flex flex-wrap items-center gap-2"></div>
+
+            <!-- 步驟進度條 -->
+            <div class="bg-white/90 rounded-2xl border border-sky-200 p-3 max-w-xl">
+              <div class="flex items-center justify-between text-[11px] sm:text-xs font-black">
+                <div id="ux-step-1" class="flex items-center gap-1.5 text-sky-700">
+                  <span class="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">1</span>
+                  <span data-i18n="step1">挑選規格箱數</span>
+                </div>
+                <div class="h-0.5 flex-1 mx-2 bg-sky-200" id="ux-bar-1"></div>
+                <div id="ux-step-2" class="flex items-center gap-1.5 text-slate-400">
+                  <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">2</span>
+                  <span data-i18n="step2">填寫路線與搬運條件</span>
+                </div>
+                <div class="h-0.5 flex-1 mx-2 bg-slate-200" id="ux-bar-2"></div>
+                <div id="ux-step-3" class="flex items-center gap-1.5 text-slate-400">
+                  <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">3</span>
+                  <span data-i18n="step3">完成電子訂購單</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側 Q版小恐龍看板店長（支援即時自由調色） -->
+          <div class="lg:col-span-5 flex flex-col items-center justify-center gap-2.5 bg-white/75 rounded-3xl border border-sky-200 p-4">
+            <div aria-live="polite" class="bg-white border-2 border-sky-300 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 shadow-2xs relative max-w-xs text-center">
+              <span id="dino-pinned-tag" class="hidden inline-block mb-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">
+                📢 商行置頂公告
+              </span>
+              <p id="dino-speech-text">「吼嗚～口渴了嗎？恐龍店長提醒你趕快喝口水補充元氣喔！🦖💧」</p>
+              <div class="hidden lg:block absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-sky-300 rotate-45"></div>
+            </div>
+
+            <button type="button" id="dino-svg-holder" onclick="cycleDinoMascotMessage()" aria-label="點擊Q版小恐龍切換隨機問候語"
+              class="cursor-pointer select-none animate-dino bg-transparent border-0 p-0 hover:scale-105 transition-transform">
+            </button>
+
+            <span data-i18n="dinoHint" class="text-[11px] font-black text-sky-700">Q版小恐龍店長・阿水 (點擊切換台詞 / 下方調色)</span>
+
+            <!-- 小恐龍即時調色盤 -->
+            <div class="flex flex-wrap items-center justify-center gap-2 bg-sky-50/90 border border-sky-200 px-3 py-1.5 rounded-2xl text-[11px] font-bold text-slate-700">
+              <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍身體顏色">
+                <span>身體</span>
+                <input type="color" id="dino-picker-body" value="#34D399" oninput="updateDinoColorLive('body', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍肚皮顏色">
+                <span>肚皮</span>
+                <input type="color" id="dino-picker-belly" value="#FEF08A" oninput="updateDinoColorLive('belly', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍背鰭顏色">
+                <span>背鰭</span>
+                <input type="color" id="dino-picker-spine" value="#0284C7" oninput="updateDinoColorLive('spine', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
+              </label>
+              <span class="text-slate-300">|</span>
+              <button type="button" onclick="applyDinoPresetPalette('#34D399', '#FEF08A', '#0284C7')" title="薄荷綠恐龍" class="w-4 h-4 rounded-full bg-emerald-400 border border-slate-400"></button>
+              <button type="button" onclick="applyDinoPresetPalette('#38BDF8', '#E0F2FE', '#F43F5E')" title="天空藍恐龍" class="w-4 h-4 rounded-full bg-sky-400 border border-slate-400"></button>
+              <button type="button" onclick="applyDinoPresetPalette('#F472B6', '#FCE7F3', '#F59E0B')" title="櫻花粉恐龍" class="w-4 h-4 rounded-full bg-pink-400 border border-slate-400"></button>
+              <button type="button" onclick="applyDinoPresetPalette('#A78BFA', '#EDE9FE', '#10B981')" title="葡萄紫恐龍" class="w-4 h-4 rounded-full bg-violet-400 border border-slate-400"></button>
             </div>
           </div>
         </div>
@@ -496,8 +543,43 @@
       </div>
     </div>
 
-    <!-- 分頁 5：喝水籤詩管理（強制置頂＋隨機字詞） -->
+    <!-- 分頁 5：喝水籤詩與 Q版小恐龍管理 -->
     <div id="admin-panel-fortune" class="hidden space-y-6 text-xs">
+      <div class="bg-white rounded-3xl border-2 border-emerald-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="border-b border-emerald-100 pb-3">
+          <h3 class="text-base sm:text-lg font-black text-slate-800">🦖 Q版小恐龍看板店長 • 預設配色與置頂台詞設定</h3>
+          <p class="text-xs text-slate-500">設定前台 Q版小恐龍的預設顏色、強制置頂公告與隨機對話台詞庫</p>
+        </div>
+        <form onsubmit="saveAdminDinoAppearanceAndPin(event)" class="space-y-3">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-slate-50 p-2.5 rounded-xl border flex items-center justify-between">
+              <span class="font-bold">身體預設色</span>
+              <input type="color" id="admin-dino-body-color" value="#34D399" class="w-8 h-7 rounded cursor-pointer border-0" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border flex items-center justify-between">
+              <span class="font-bold">肚皮預設色</span>
+              <input type="color" id="admin-dino-belly-color" value="#FEF08A" class="w-8 h-7 rounded cursor-pointer border-0" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border flex items-center justify-between">
+              <span class="font-bold">背鰭預設色</span>
+              <input type="color" id="admin-dino-spine-color" value="#0284C7" class="w-8 h-7 rounded cursor-pointer border-0" />
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200">
+            <label class="inline-flex items-center gap-2 font-black text-emerald-900 shrink-0 cursor-pointer">
+              <input type="checkbox" id="admin-dino-pinned-toggle" class="w-4 h-4 accent-emerald-600" />
+              <span>置頂小恐龍對話</span>
+            </label>
+            <input type="text" id="admin-dino-pinned-input" placeholder="輸入小恐龍優先顯示的主打公告..." class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white font-bold" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shrink-0">儲存恐龍設定</button>
+          </div>
+        </form>
+        <form onsubmit="addAdminDinoLine(event)" class="flex gap-2">
+          <input type="text" id="new-dino-line-input" required placeholder="新增小恐龍隨機對話台詞..." class="flex-1 px-3.5 py-2 rounded-xl border-2 border-emerald-200 font-bold" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 text-white font-black">+ 新增台詞</button>
+        </form>
+        <div id="admin-dino-lines-list" class="space-y-2"></div>
+      </div>
       <div class="bg-white rounded-3xl border-2 border-rose-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-rose-100 pb-3.5">
           <div>

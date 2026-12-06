@@ -14,6 +14,7 @@ const SITE_I18N = {
     brandSub: '動感的美・加吉利品牌箱購 • 288cc / 600cc / 1500cc 專車直送 💧',
     navFortune: '今日喝水籤',
     btnWheel: '🎡 幸運折扣輪盤',
+    dinoHint: 'Q版小恐龍店長・阿水 (點擊切換台詞 / 下方調色)',
     navMember: '會員登入/註冊',
     navOrders: '查詢訂單 / 退貨',
     heroBadge: '台灣在地製造產銷合一・家庭囤水・企業批發・活動賽事專車直送',
@@ -86,6 +87,7 @@ const SITE_I18N = {
     brandSub: 'Donggan Beauty & Jiajili • 288cc / 600cc / 1500cc Direct Delivery 💧',
     navFortune: 'Water Fortune',
     btnWheel: '🎡 Discount Wheel',
+    dinoHint: 'Chibi Dino Mascot (Tap to chat / Pick colors below)',
     navMember: 'Member Login',
     navOrders: 'Orders / RMA',
     heroBadge: 'Taiwan Local Manufacturing • Home, Office & Event Case Delivery',
@@ -158,6 +160,7 @@ const SITE_I18N = {
     brandSub: 'Donggan Beauty y Jiajili • 288cc / 600cc / 1500cc Entrega Directa 💧',
     navFortune: 'Fortuna del Agua',
     btnWheel: '🎡 Ruleta Descuento',
+    dinoHint: 'Mascota Dino Chibi (Toca para hablar / Cambia color)',
     navMember: 'Acceso Cliente',
     navOrders: 'Pedidos / RMA',
     heroBadge: 'Fabricación Local • Entrega a Hogar, Oficina y Eventos',
@@ -230,6 +233,7 @@ const SITE_I18N = {
     brandSub: '動感的美・加吉利 • 288cc / 600cc / 1500cc ケース直送 💧',
     navFortune: 'お水おみくじ',
     btnWheel: '🎡 割引ルーレット',
+    dinoHint: 'ちび恐竜店長 (タップでおしゃべり / 下で色変更)',
     navMember: '会員ログイン',
     navOrders: '注文・返品照会',
     heroBadge: '国内一貫製造・ご家庭・オフィス・イベント向けケース直送',
@@ -330,6 +334,7 @@ function applySiteLanguage(lang) {
   if (AppState.currentFortune) {
     renderCurrentFortuneModal();
   }
+  renderChibiDinoMascot();
 }
 
 function applyShopAndPromoUI() {
@@ -1532,4 +1537,134 @@ function clearActiveWheelDiscount() {
   updateWheelResultBox();
   renderCart();
   showToast('已取消輪盤折扣券', 'info');
+}
+
+
+// --- Q版小恐龍看板店長（可即時調整身體/肚皮/背鰭顏色與台詞） ---
+function getChibiDinoSVG(bodyColor = '#34D399', bellyColor = '#FEF08A', spineColor = '#0284C7') {
+  return `<svg width="166" height="166" viewBox="0 0 220 220" fill="none" role="img" aria-label="Q版小恐龍店長">
+    <!-- 背景水波光暈 -->
+    <circle cx="110" cy="115" r="84" fill="#E0F2FE" />
+    <circle cx="110" cy="115" r="70" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="6 6"/>
+
+    <!-- 尾巴 -->
+    <path d="M56 142 C28 136, 22 114, 34 106 C42 120, 52 125, 66 126 Z" fill="${bodyColor}" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+    <!-- 尾巴小背鰭 -->
+    <polygon points="36,114 27,104 42,107" fill="${spineColor}" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="48,122 41,110 55,115" fill="${spineColor}" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/>
+
+    <!-- 頭頂與背部恐龍背鰭 -->
+    <polygon points="94,42 104,24 114,42" fill="${spineColor}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="76,54 78,36 92,46" fill="${spineColor}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="64,76 54,64 70,66" fill="${spineColor}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="60,100 46,94 62,88" fill="${spineColor}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+
+    <!-- 小恐龍雙腳 -->
+    <rect x="78" y="164" width="22" height="24" rx="10" fill="${bodyColor}" stroke="#1E293B" stroke-width="3"/>
+    <rect x="122" y="164" width="22" height="24" rx="10" fill="${bodyColor}" stroke="#1E293B" stroke-width="3"/>
+    <!-- 小爪子 -->
+    <circle cx="83" cy="186" r="2.5" fill="#FFFFFF"/>
+    <circle cx="91" cy="186" r="2.5" fill="#FFFFFF"/>
+    <circle cx="127" cy="186" r="2.5" fill="#FFFFFF"/>
+    <circle cx="135" cy="186" r="2.5" fill="#FFFFFF"/>
+
+    <!-- 圓滾滾身體 -->
+    <path d="M64 112 C64 86, 156 86, 156 112 C162 148, 148 174, 110 174 C72 174, 58 148, 64 112 Z" fill="${bodyColor}" stroke="#1E293B" stroke-width="3"/>
+
+    <!-- 肚皮色塊 -->
+    <ellipse cx="114" cy="142" rx="30" ry="26" fill="${bellyColor}" stroke="#1E293B" stroke-width="2.5"/>
+    <path d="M96 132 Q114 136 132 132" stroke="#1E293B" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
+    <path d="M94 145 Q114 149 134 145" stroke="#1E293B" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
+
+    <!-- Q版大頭 -->
+    <path d="M62 82 C62 44, 162 44, 162 82 C162 112, 142 122, 112 122 C82 122, 62 112, 62 82 Z" fill="${bodyColor}" stroke="#1E293B" stroke-width="3"/>
+
+    <!-- 頭頂小水滴裝飾 -->
+    <path d="M126 30 C126 30, 134 40, 134 45 A8 8 0 1 1 118 45 C118 40, 126 30, 126 30 Z" fill="#38BDF8" stroke="#1E293B" stroke-width="2.2"/>
+
+    <!-- 大眼睛 -->
+    <ellipse cx="94" cy="82" rx="9" ry="10.5" fill="#0F172A"/>
+    <circle cx="91" cy="78" r="3.5" fill="#FFFFFF"/>
+    <circle cx="96" cy="85" r="1.5" fill="#FFFFFF"/>
+
+    <ellipse cx="136" cy="82" rx="9" ry="10.5" fill="#0F172A"/>
+    <circle cx="133" cy="78" r="3.5" fill="#FFFFFF"/>
+    <circle cx="138" cy="85" r="1.5" fill="#FFFFFF"/>
+
+    <!-- 腮紅與微笑小嘴 -->
+    <ellipse cx="80" cy="94" rx="6.5" ry="3.8" fill="#FDA4AF" opacity="0.85"/>
+    <ellipse cx="148" cy="94" rx="6.5" ry="3.8" fill="#FDA4AF" opacity="0.85"/>
+    <path d="M107 96 Q115 104 123 96" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+    <!-- 小虎牙 -->
+    <polygon points="109,97 112,102 115,97" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5" stroke-linejoin="round"/>
+
+    <!-- 短短小手與手中迷你礦泉水瓶 -->
+    <ellipse cx="74" cy="128" rx="11" ry="8" transform="rotate(-20 74 128)" fill="${bodyColor}" stroke="#1E293B" stroke-width="2.8"/>
+    <rect x="142" y="114" width="15" height="26" rx="4" fill="#38BDF8" stroke="#1E293B" stroke-width="2.5"/>
+    <rect x="146" y="109" width="7" height="5" rx="1.5" fill="#F43F5E" stroke="#1E293B" stroke-width="2"/>
+    <ellipse cx="144" cy="130" rx="11" ry="8" transform="rotate(20 144 130)" fill="${bodyColor}" stroke="#1E293B" stroke-width="2.8"/>
+  </svg>`;
+}
+
+function renderChibiDinoMascot() {
+  const holder = document.getElementById('dino-svg-holder');
+  if (!holder) return;
+  const dc = AppState.dinoConfig || DEFAULT_DINO_CONFIG;
+  holder.innerHTML = getChibiDinoSVG(dc.bodyColor, dc.bellyColor, dc.spineColor);
+
+  const bPicker = document.getElementById('dino-picker-body');
+  const bellyPicker = document.getElementById('dino-picker-belly');
+  const spinePicker = document.getElementById('dino-picker-spine');
+  if (bPicker) bPicker.value = dc.bodyColor;
+  if (bellyPicker) bellyPicker.value = dc.bellyColor;
+  if (spinePicker) spinePicker.value = dc.spineColor;
+
+  updateDinoMascotSpeech();
+}
+
+function updateDinoMascotSpeech() {
+  const textEl = document.getElementById('dino-speech-text');
+  const tagEl = document.getElementById('dino-pinned-tag');
+  if (!textEl) return;
+  const dc = AppState.dinoConfig || DEFAULT_DINO_CONFIG;
+  if (dc.pinnedEnabled && (dc.pinnedMessage || '').trim() !== '') {
+    if (tagEl) tagEl.classList.remove('hidden');
+    textEl.textContent = `「${dc.pinnedMessage.trim()}」`;
+  } else {
+    if (tagEl) tagEl.classList.add('hidden');
+    const lines = Array.isArray(dc.lines) && dc.lines.length > 0 ? dc.lines : DEFAULT_DINO_CONFIG.lines;
+    textEl.textContent = `「${lines[Math.floor(Math.random() * lines.length)]}」`;
+  }
+}
+
+function cycleDinoMascotMessage() {
+  const dc = AppState.dinoConfig || DEFAULT_DINO_CONFIG;
+  if (dc.pinnedEnabled && (dc.pinnedMessage || '').trim() !== '') {
+    showToast('目前顯示商行強制置頂公告中！', 'info');
+    return;
+  }
+  updateDinoMascotSpeech();
+}
+
+function updateDinoColorLive(part, hexColor) {
+  if (!AppState.dinoConfig) AppState.dinoConfig = JSON.parse(JSON.stringify(DEFAULT_DINO_CONFIG));
+  if (part === 'body') AppState.dinoConfig.bodyColor = hexColor;
+  if (part === 'belly') AppState.dinoConfig.bellyColor = hexColor;
+  if (part === 'spine') AppState.dinoConfig.spineColor = hexColor;
+  localStorage.setItem(STORAGE_KEYS.DINO_CFG, JSON.stringify(AppState.dinoConfig));
+  const holder = document.getElementById('dino-svg-holder');
+  if (holder) {
+    holder.innerHTML = getChibiDinoSVG(
+      AppState.dinoConfig.bodyColor,
+      AppState.dinoConfig.bellyColor,
+      AppState.dinoConfig.spineColor
+    );
+  }
+}
+
+function applyDinoPresetPalette(bodyColor, bellyColor, spineColor) {
+  updateDinoColorLive('body', bodyColor);
+  updateDinoColorLive('belly', bellyColor);
+  updateDinoColorLive('spine', spineColor);
+  renderChibiDinoMascot();
 }

@@ -156,7 +156,75 @@ function updateRmaBadgeCount() {
 }
 
 // --- 喝水籤詩管理（強制置頂＋隨機字詞） ---
+function renderAdminDinoSettings() {
+  const dc = AppState.dinoConfig || DEFAULT_DINO_CONFIG;
+  const bEl = document.getElementById('admin-dino-body-color');
+  const bellyEl = document.getElementById('admin-dino-belly-color');
+  const spineEl = document.getElementById('admin-dino-spine-color');
+  const pinToggle = document.getElementById('admin-dino-pinned-toggle');
+  const pinInput = document.getElementById('admin-dino-pinned-input');
+  const linesEl = document.getElementById('admin-dino-lines-list');
+  if (!bEl) return;
+
+  bEl.value = dc.bodyColor || DEFAULT_DINO_CONFIG.bodyColor;
+  bellyEl.value = dc.bellyColor || DEFAULT_DINO_CONFIG.bellyColor;
+  spineEl.value = dc.spineColor || DEFAULT_DINO_CONFIG.spineColor;
+  pinToggle.checked = !!dc.pinnedEnabled;
+  pinInput.value = dc.pinnedMessage || '';
+
+  const lines = Array.isArray(dc.lines) && dc.lines.length > 0 ? dc.lines : DEFAULT_DINO_CONFIG.lines;
+  linesEl.innerHTML = lines.map((line, idx) => `
+    <div class="flex items-center gap-2 bg-emerald-50/60 p-2.5 rounded-2xl border border-emerald-200">
+      <span class="px-2 py-1 rounded-lg bg-emerald-200 text-emerald-950 font-black text-xs">#${idx + 1}</span>
+      <input type="text" value="${escapeHTML(line)}" onchange="updateAdminDinoLine(${idx}, this.value)" class="flex-1 px-3 py-1.5 rounded-xl border bg-white text-xs font-bold" />
+      <button type="button" onclick="deleteAdminDinoLine(${idx})" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs">刪除</button>
+    </div>
+  `).join('');
+}
+
+async function saveAdminDinoAppearanceAndPin(e) {
+  e.preventDefault();
+  AppState.dinoConfig.bodyColor = document.getElementById('admin-dino-body-color').value;
+  AppState.dinoConfig.bellyColor = document.getElementById('admin-dino-belly-color').value;
+  AppState.dinoConfig.spineColor = document.getElementById('admin-dino-spine-color').value;
+  AppState.dinoConfig.pinnedEnabled = document.getElementById('admin-dino-pinned-toggle').checked;
+  AppState.dinoConfig.pinnedMessage = document.getElementById('admin-dino-pinned-input').value.trim();
+  await dbSaveConfig('dino_config', AppState.dinoConfig);
+  renderChibiDinoMascot();
+  showToast('Q版小恐龍顏色與置頂台詞已儲存並同步雲端！', 'success');
+}
+
+async function addAdminDinoLine(e) {
+  e.preventDefault();
+  const inp = document.getElementById('new-dino-line-input');
+  const val = (inp && inp.value.trim()) || '';
+  if (!val) return;
+  AppState.dinoConfig.lines.unshift(val);
+  inp.value = '';
+  await dbSaveConfig('dino_config', AppState.dinoConfig);
+  renderAdminDinoSettings();
+  renderChibiDinoMascot();
+  showToast('已新增小恐龍台詞！', 'success');
+}
+
+async function updateAdminDinoLine(idx, val) {
+  const t = (val || '').trim();
+  if (!t || !AppState.dinoConfig.lines[idx]) return;
+  AppState.dinoConfig.lines[idx] = t;
+  await dbSaveConfig('dino_config', AppState.dinoConfig);
+  renderChibiDinoMascot();
+}
+
+async function deleteAdminDinoLine(idx) {
+  AppState.dinoConfig.lines.splice(idx, 1);
+  if (AppState.dinoConfig.lines.length === 0) AppState.dinoConfig.lines = [...DEFAULT_DINO_CONFIG.lines];
+  await dbSaveConfig('dino_config', AppState.dinoConfig);
+  renderAdminDinoSettings();
+  renderChibiDinoMascot();
+}
+
 function renderAdminFortunePanel() {
+  renderAdminDinoSettings();
   const fc = AppState.fortuneConfig || DEFAULT_FORTUNE_CONFIG;
   const toggle = document.getElementById('fortune-pinned-toggle');
   const input = document.getElementById('fortune-pinned-input');
