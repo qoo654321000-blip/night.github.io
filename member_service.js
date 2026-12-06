@@ -1,7 +1,7 @@
 // =========================================================================
 // member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.5 資安強化版)
 // =========================================================================
-function openMemberAuthModal() {
+async function openMemberAuthModal() {
   document.getElementById('member-auth-modal').classList.remove('hidden');
   if (AppState.currentMember) {
     document.getElementById('member-guest-panel').classList.add('hidden');
@@ -18,6 +18,10 @@ function openMemberAuthModal() {
     document.getElementById('prof-address').value = m.address || '';
     document.getElementById('prof-elevator').value = m.elevator || '一樓平地放置';
     document.getElementById('prof-fav-cat').value = m.favCategory || 'pure';
+
+    if (db) {
+      await syncAllFromSupabase();
+    }
 
     const modalOrdersEl = document.getElementById('member-modal-orders-list');
     if (modalOrdersEl) {
@@ -108,7 +112,7 @@ async function handleMemberRegister(e) {
   const ok = await dbUpsertMember(member);
   if (ok) {
     document.getElementById('mem-reg-pwd').value = '';
-    setLoggedInMember(safeMember);
+    await setLoggedInMember(safeMember);
     closeMemberAuthModal();
     showToast(`註冊成功！歡迎 ${name}`, 'success');
   }
@@ -137,7 +141,7 @@ async function handleMemberLogin(e) {
         return;
       }
       const mapped = mapMemberFromDB(data.member);
-      setLoggedInMember(mapped);
+      await setLoggedInMember(mapped);
       closeMemberAuthModal();
       showToast('會員登入成功！已自動帶入常用配送資訊', 'success');
       return;
