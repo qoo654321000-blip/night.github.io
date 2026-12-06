@@ -1,5 +1,5 @@
 // =========================================================================
-// admin_service.js - 「動感的美」商行管理後台全功能模組 (v2.3 資安強化版)
+// admin_service.js - 「動感的美」商行管理後台全功能模組 (v2.6 資安強化版)
 // =========================================================================
 const ADMIN_SESSION_TTL_MS = 4 * 60 * 60 * 1000;
 const ADMIN_MAX_LOGIN_ATTEMPTS = 5;
@@ -56,7 +56,6 @@ function generateCaptcha() {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#F0F9FF';
   ctx.fillRect(0, 0, 120, 44);
-  // 干擾線防止簡易 OCR
   for (let l = 0; l < 3; l++) {
     ctx.beginPath();
     ctx.moveTo(generateSecureRandomIndex(120), generateSecureRandomIndex(44));
@@ -167,6 +166,9 @@ function switchToStorefront(e) {
     document.getElementById('admin-view').classList.add('hidden');
     document.getElementById('storefront-view').classList.remove('hidden');
     applySiteLanguage(AppState.lang);
+  }
+  if (typeof switchStorefrontPage === 'function') {
+    switchStorefrontPage('shop');
   }
 }
 
@@ -416,11 +418,14 @@ function getFilteredAdminOrders() {
 
 function sanitizeCsvCell(val) {
   let str = String(val ?? '');
-  // 防止 Excel/CSV 公式注入 (=, +, -, @, \t, \r)
   if (/^[=+\-@\t\r]/.test(str)) {
     str = `'${str}`;
   }
   return `"${str.replace(/"/g, '""')}"`;
+}
+
+function getTaipeiDateStr() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
 }
 
 function exportFilteredOrdersCSV() {
@@ -457,7 +462,7 @@ function exportFilteredOrdersCSV() {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTaipeiDateStr();
   a.href = url;
   a.download = `動感的美_訂單對帳報表_${today}.csv`;
   a.click();

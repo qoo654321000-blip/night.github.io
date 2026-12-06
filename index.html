@@ -62,6 +62,26 @@
       </div>
 
       <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- 前台主分頁切換列 -->
+        <div class="flex items-center gap-1 bg-sky-50/90 p-1 rounded-2xl border border-sky-200">
+          <button type="button" id="sf-tab-shop" onclick="switchStorefrontPage('shop')"
+            class="px-2.5 sm:px-3 py-1 rounded-xl bg-sky-600 text-white font-black text-xs transition">
+            <span data-i18n="navTabShop">💧 線上訂水</span>
+          </button>
+          <button type="button" id="sf-tab-about" onclick="switchStorefrontPage('about')"
+            class="px-2.5 sm:px-3 py-1 rounded-xl text-slate-700 hover:bg-white font-black text-xs transition">
+            <span data-i18n="navTabAbout">🏭 關於我們</span>
+          </button>
+          <button type="button" id="sf-tab-b2b" onclick="switchStorefrontPage('b2b')"
+            class="px-2.5 sm:px-3 py-1 rounded-xl text-slate-700 hover:bg-white font-black text-xs transition">
+            <span data-i18n="navTabB2B">🏢 批發與算箱機</span>
+          </button>
+          <button type="button" id="sf-tab-faq" onclick="switchStorefrontPage('faq')"
+            class="px-2.5 sm:px-3 py-1 rounded-xl text-slate-700 hover:bg-white font-black text-xs transition">
+            <span data-i18n="navTabFaq">🚚 路線與FAQ</span>
+          </button>
+        </div>
+
         <label for="lang-switcher" class="sr-only">切換語言</label>
         <select id="lang-switcher" onchange="applySiteLanguage(this.value)" aria-label="切換顯示語言"
           class="px-2.5 py-1.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 hover:border-sky-400 cursor-pointer">
@@ -95,286 +115,475 @@
 
   <!-- 前台商城視圖 -->
   <div id="storefront-view" class="flex-1 flex flex-col">
-    <section id="top" class="max-w-6xl mx-auto px-4 pt-5 pb-3 w-full">
-      <div class="bg-gradient-to-br from-white via-sky-50 to-teal-50/70 rounded-3xl border-2 border-sky-200 p-5 sm:p-7 shadow-xs space-y-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div class="lg:col-span-7 space-y-4">
-            <div class="space-y-2">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold">
-                <i class="ph-fill ph-factory"></i> <span data-i18n="heroBadge">台灣在地製造產銷合一・家庭囤水・企業批發・活動賽事專車直送</span>
-              </span>
-              <h2 data-i18n="heroTitle" class="text-2xl sm:text-3xl font-black text-slate-800 leading-snug">
-                好水產地直送！<span class="text-sky-600">動感的美 &amp; 加吉利</span> 箱裝水線上輕鬆訂
-              </h2>
-              <p data-i18n="heroDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                涵蓋大寮、林園、東港、枋寮、三地門、恆春等專車配送路線。支援 288cc 會議杯水、600cc 標準箱與 1500cc 家庭號，線上點選箱數、備註無電梯樓層搬運，專車直接幫您送到門口！
-              </p>
-            </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="hero-wheel-btn" onclick="openLuckyWheelModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
-                <i class="ph-fill ph-gift text-lg"></i> <span data-i18n="btnWheel">🎡 幸運折扣輪盤</span>
-              </button>
-              <button type="button" onclick="openWaterFortuneModal()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
-                <i class="ph-fill ph-magic-wand text-lg"></i> <span data-i18n="btnFortune">抽取今日喝水籤</span>
-              </button>
-              <button type="button" onclick="openSupportModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-sky-50 text-sky-700 border-2 border-sky-200 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
-                <i class="ph-fill ph-headset text-lg"></i> <span data-i18n="btnSupport">線上客服 / 批發詢價</span>
-              </button>
-            </div>
-
-            <div id="hero-promo-badges" class="flex flex-wrap items-center gap-2"></div>
-
-            <div class="bg-white/90 rounded-2xl border border-sky-200 p-3 max-w-xl">
-              <div class="flex items-center justify-between text-[11px] sm:text-xs font-black">
-                <div id="ux-step-1" class="flex items-center gap-1.5 text-sky-700">
-                  <span class="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">1</span>
-                  <span data-i18n="step1">挑選規格箱數</span>
-                </div>
-                <div class="h-0.5 flex-1 mx-2 bg-sky-200" id="ux-bar-1"></div>
-                <div id="ux-step-2" class="flex items-center gap-1.5 text-slate-400">
-                  <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">2</span>
-                  <span data-i18n="step2">填寫路線與搬運條件</span>
-                </div>
-                <div class="h-0.5 flex-1 mx-2 bg-slate-200" id="ux-bar-2"></div>
-                <div id="ux-step-3" class="flex items-center gap-1.5 text-slate-400">
-                  <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">3</span>
-                  <span data-i18n="step3">完成電子訂購單</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-5 flex flex-col items-center justify-center gap-2.5 bg-white/75 rounded-3xl border border-sky-200 p-4">
-            <div aria-live="polite" class="bg-white border-2 border-sky-300 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 shadow-2xs relative max-w-xs text-center">
-              <span id="dino-pinned-tag" class="hidden inline-block mb-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">
-                📢 商行置頂公告
-              </span>
-              <p id="dino-speech-text">「吼嗚～口渴了嗎？恐龍店長提醒你趕快喝口水補充元氣喔！🦖💧」</p>
-              <div class="hidden lg:block absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-sky-300 rotate-45"></div>
-            </div>
-
-            <button type="button" id="dino-svg-holder" onclick="cycleDinoMascotMessage()" aria-label="點擊Q版小恐龍切換隨機問候語"
-              class="cursor-pointer select-none animate-dino bg-transparent border-0 p-0 hover:scale-105 transition-transform">
-            </button>
-
-            <span data-i18n="dinoHint" class="text-[11px] font-black text-sky-700">Q版小恐龍店長・阿水 (點擊切換台詞 / 下方調色)</span>
-
-            <div class="flex flex-wrap items-center justify-center gap-2 bg-sky-50/90 border border-sky-200 px-3 py-1.5 rounded-2xl text-[11px] font-bold text-slate-700">
-              <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍身體顏色">
-                <span>身體</span>
-                <input type="color" id="dino-picker-body" value="#34D399" oninput="updateDinoColorLive('body', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
-              </label>
-              <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍肚皮顏色">
-                <span>肚皮</span>
-                <input type="color" id="dino-picker-belly" value="#FEF08A" oninput="updateDinoColorLive('belly', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
-              </label>
-              <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍背鰭顏色">
-                <span>背鰭</span>
-                <input type="color" id="dino-picker-spine" value="#0284C7" oninput="updateDinoColorLive('spine', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
-              </label>
-              <span class="text-slate-300">|</span>
-              <button type="button" onclick="applyDinoPresetPalette('#34D399', '#FEF08A', '#0284C7')" title="薄荷綠恐龍" class="w-4 h-4 rounded-full bg-emerald-400 border border-slate-400"></button>
-              <button type="button" onclick="applyDinoPresetPalette('#38BDF8', '#E0F2FE', '#F43F5E')" title="天空藍恐龍" class="w-4 h-4 rounded-full bg-sky-400 border border-slate-400"></button>
-              <button type="button" onclick="applyDinoPresetPalette('#F472B6', '#FCE7F3', '#F59E0B')" title="櫻花粉恐龍" class="w-4 h-4 rounded-full bg-pink-400 border border-slate-400"></button>
-              <button type="button" onclick="applyDinoPresetPalette('#A78BFA', '#EDE9FE', '#10B981')" title="葡萄紫恐龍" class="w-4 h-4 rounded-full bg-violet-400 border border-slate-400"></button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 個人化會員快捷列 -->
-    <section id="personalization-bar" class="hidden max-w-6xl mx-auto px-4 py-1 w-full">
-      <div class="bg-gradient-to-r from-sky-100/80 via-white to-teal-100/80 rounded-2xl border-2 border-sky-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div id="personalization-text" class="font-bold text-slate-800 flex items-center gap-2"></div>
-        <div id="personalization-actions" class="flex items-center gap-2"></div>
-      </div>
-    </section>
-
-    <!-- 客戶專屬「我的訂單即時看板」 -->
-    <section id="my-orders-dashboard" class="hidden max-w-6xl mx-auto px-4 py-2 w-full">
-      <div class="bg-white rounded-3xl border-2 border-sky-200 p-4 sm:p-5 shadow-xs space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-          <div class="flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
-              <i class="ph-fill ph-clipboard-text text-lg"></i>
-            </span>
-            <div>
-              <h3 id="my-orders-title" data-i18n="myOrdersTitle" class="text-sm sm:text-base font-black text-slate-800">我的歷史訂單與配送進度</h3>
-              <p id="my-orders-subtitle" data-i18n="myOrdersSubtitle" class="text-[11px] text-slate-500">自動同步最新配送與退貨狀態，無需每次手動輸入單號查詢</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="refreshMyOrdersFromCloud()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs flex items-center gap-1">
-              <i class="ph-bold ph-arrows-clockwise"></i> <span data-i18n="btnRefreshOrders">重新整理進度</span>
-            </button>
-            <button type="button" onclick="openCustomerLookupModal()" data-i18n="btnLookupOther" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
-              查其他單號
-            </button>
-          </div>
-        </div>
-        <div id="my-orders-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
-      </div>
-    </section>
-
-    <!-- 主購物區 -->
-    <main id="catalog-section" class="max-w-6xl mx-auto px-4 py-4 w-full flex-1">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div class="lg:col-span-7 space-y-4">
-          <div class="bg-white rounded-2xl border-2 border-sky-200 p-3.5 shadow-2xs space-y-2.5">
-            <div id="category-tabs" class="flex flex-wrap items-center gap-1.5"></div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-              <div id="brand-tabs" class="flex flex-wrap items-center gap-1.5"></div>
-              <span data-i18n="brandTip" class="text-[11px] font-bold text-slate-500">💧 產地製造・整箱批發價</span>
-            </div>
-          </div>
-          <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
-        </div>
-
-        <div id="cart-checkout-column" class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
-          <div class="bg-white rounded-3xl border-2 border-sky-200 p-5 sm:p-6 shadow-sm space-y-4">
-            <div class="flex items-center justify-between border-b-2 border-dashed border-sky-100 pb-3">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center">
-                  <i class="ph-fill ph-shopping-cart-simple text-xl"></i>
-                </div>
-                <div>
-                  <h3 data-i18n="cartTitle" class="text-lg font-black text-slate-800">我的箱購購物車</h3>
-                  <p data-i18n="cartSub" class="text-[11px] text-slate-500">調整箱數即時試算免運與批發優惠</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="btn-clear-cart" onclick="clearCartItems()" data-i18n="btnClearCart" class="hidden px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">清空</button>
-                <span id="cart-total-boxes-badge" class="px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black">共 0 箱</span>
-              </div>
-            </div>
-
-            <div class="rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs font-bold text-amber-900 flex items-center gap-2">
-              <i class="ph-fill ph-lightbulb text-amber-500 text-base shrink-0"></i>
-              <span id="cart-nudge-text">選購滿 5 箱享專車免運，滿 10 箱享 9 折批發優惠！</span>
-            </div>
-
-            <div id="cart-wheel-badge-bar" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 px-3.5 py-2 text-xs font-black text-rose-700 flex items-center justify-between gap-2">
-              <span id="cart-wheel-badge-text">🎉 已套用輪盤中獎優惠</span>
-              <button type="button" onclick="clearActiveWheelDiscount()" class="px-2 py-0.5 rounded-lg bg-rose-200/80 hover:bg-rose-300 text-rose-800 text-[11px]">移除</button>
-            </div>
-
-            <div id="cart-items-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
-
-            <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-100 space-y-1.5 text-xs sm:text-sm">
-              <div class="flex justify-between font-bold text-slate-700">
-                <span><span data-i18n="subtotalLabel">商品小計</span> (<span id="calc-box-count">0</span> <span data-i18n="boxUnit">箱</span>)</span>
-                <span>NT$ <span id="calc-subtotal">0</span></span>
-              </div>
-              <div class="flex justify-between font-bold text-rose-600">
-                <span id="calc-discount-label">滿 10 箱批發 9 折</span>
-                <span>- NT$ <span id="calc-discount">0</span></span>
-              </div>
-              <div class="flex justify-between font-bold text-teal-800">
-                <span><span data-i18n="shippingLabel">專車運費</span> <small id="calc-shipping-rule-label" class="font-medium">(滿5箱免運)</small></span>
-                <span id="calc-shipping">NT$ 0</span>
-              </div>
-              <div class="border-t border-dashed border-sky-200 pt-2 mt-1.5 flex items-baseline justify-between">
-                <span data-i18n="totalLabel" class="font-black text-slate-800 text-base">應付總金額</span>
-                <span class="text-2xl font-black text-sky-700">NT$ <span id="calc-grand-total">0</span></span>
-              </div>
-            </div>
-
-            <form id="checkout-form" onsubmit="handleOrderSubmit(event)" class="space-y-3 pt-1">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-black text-slate-800 flex items-center gap-1.5">
-                  <i class="ph-fill ph-map-pin text-rose-500 text-base"></i> <span data-i18n="deliveryFormTitle">收件與專車配送資料</span>
+    <!-- ================= 分頁 1：線上訂水主商城 ================= -->
+    <div id="sf-page-shop" class="flex-1 flex flex-col">
+      <section id="top" class="max-w-6xl mx-auto px-4 pt-5 pb-3 w-full">
+        <div class="bg-gradient-to-br from-white via-sky-50 to-teal-50/70 rounded-3xl border-2 border-sky-200 p-5 sm:p-7 shadow-xs space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <div class="space-y-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold">
+                  <i class="ph-fill ph-factory"></i> <span data-i18n="heroBadge">台灣在地製造產銷合一・家庭囤水・企業批發・活動賽事專車直送</span>
                 </span>
-                <button type="button" onclick="fillCustomerDemoData()" data-i18n="fillDemo" class="text-xs font-bold text-sky-700 hover:underline">填入範例</button>
+                <h2 data-i18n="heroTitle" class="text-2xl sm:text-3xl font-black text-slate-800 leading-snug">
+                  好水產地直送！<span class="text-sky-600">動感的美 &amp; 加吉利</span> 箱裝水線上輕鬆訂
+                </h2>
+                <p data-i18n="heroDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  涵蓋大寮、林園、東港、枋寮、三地門、恆春等專車配送路線。支援 288cc 會議杯水、600cc 標準箱與 1500cc 家庭號，線上點選箱數、備註無電梯樓層搬運，專車直接幫您送到門口！
+                </p>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label for="cust-name" data-i18n="fieldName" class="block text-xs font-bold text-slate-700 mb-1">訂購人 / 公司抬頭 *</label>
-                  <input type="text" id="cust-name" maxlength="80" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
-                </div>
-                <div>
-                  <label for="cust-phone" data-i18n="fieldPhone" class="block text-xs font-bold text-slate-700 mb-1">聯絡手機 *</label>
-                  <input type="tel" id="cust-phone" maxlength="25" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
-                </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="hero-wheel-btn" onclick="openLuckyWheelModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
+                  <i class="ph-fill ph-gift text-lg"></i> <span data-i18n="btnWheel">🎡 幸運折扣輪盤</span>
+                </button>
+                <button type="button" onclick="openWaterFortuneModal()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
+                  <i class="ph-fill ph-magic-wand text-lg"></i> <span data-i18n="btnFortune">抽取今日喝水籤</span>
+                </button>
+                <button type="button" onclick="switchStorefrontPage('b2b')" class="px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
+                  <i class="ph-fill ph-calculator text-lg"></i> <span data-i18n="btnCalcEntry">🧮 算算要訂幾箱</span>
+                </button>
+                <button type="button" onclick="openSupportModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-sky-50 text-sky-700 border-2 border-sky-200 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
+                  <i class="ph-fill ph-headset text-lg"></i> <span data-i18n="btnSupport">線上客服 / 批發詢價</span>
+                </button>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div>
-                  <label for="cust-area" data-i18n="fieldArea" class="block text-xs font-bold text-slate-700 mb-1">配送路線區域 *</label>
-                  <select id="cust-area" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold bg-white"></select>
-                </div>
-                <div class="sm:col-span-2">
-                  <label for="cust-address" data-i18n="fieldAddress" class="block text-xs font-bold text-slate-700 mb-1">詳細送貨地址 *</label>
-                  <input type="text" id="cust-address" maxlength="180" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
-                </div>
-              </div>
+              <div id="hero-promo-badges" class="flex flex-wrap items-center gap-2"></div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label for="cust-elevator" data-i18n="fieldElevator" class="block text-[11px] font-bold text-slate-600 mb-1">搬運條件</label>
-                  <select id="cust-elevator" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+              <div class="bg-white/90 rounded-2xl border border-sky-200 p-3 max-w-xl">
+                <div class="flex items-center justify-between text-[11px] sm:text-xs font-black">
+                  <div id="ux-step-1" class="flex items-center gap-1.5 text-sky-700">
+                    <span class="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">1</span>
+                    <span data-i18n="step1">挑選規格箱數</span>
+                  </div>
+                  <div class="h-0.5 flex-1 mx-2 bg-sky-200" id="ux-bar-1"></div>
+                  <div id="ux-step-2" class="flex items-center gap-1.5 text-slate-400">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">2</span>
+                    <span data-i18n="step2">填寫路線與搬運條件</span>
+                  </div>
+                  <div class="h-0.5 flex-1 mx-2 bg-slate-200" id="ux-bar-2"></div>
+                  <div id="ux-step-3" class="flex items-center gap-1.5 text-slate-400">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">3</span>
+                    <span data-i18n="step3">完成電子訂購單</span>
+                  </div>
                 </div>
-                <div>
-                  <label for="cust-timeslot" data-i18n="fieldTimeslot" class="block text-[11px] font-bold text-slate-600 mb-1">希望配送時段</label>
-                  <select id="cust-timeslot" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label for="cust-payment" data-i18n="fieldPayment" class="block text-[11px] font-bold text-slate-600 mb-1">付款方式</label>
-                  <select id="cust-payment" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
-                </div>
-                <div>
-                  <label for="cust-note" data-i18n="fieldNote" class="block text-[11px] font-bold text-slate-600 mb-1">統編 / 配送備註</label>
-                  <input type="text" id="cust-note" maxlength="160" placeholder="例：統編 12345678" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
-                </div>
-              </div>
-
-              <button type="submit" id="btn-submit-order" class="w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-base shadow-sm transition flex items-center justify-center gap-2">
-                <i class="ph-fill ph-paper-plane-tilt text-xl"></i> <span>確認送出訂購單</span>
-              </button>
-            </form>
-          </div>
-
-          <!-- 電子訂購單憑證 -->
-          <div id="receipt-card" class="hidden bg-white rounded-3xl border-2 border-teal-300 shadow-sm overflow-hidden animate-pop">
-            <div class="bg-teal-600 px-5 py-3.5 text-white flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <i class="ph-fill ph-check-circle text-2xl"></i>
-                <div>
-                  <h4 data-i18n="receiptTitle" class="font-black text-sm">動感的美 • 電子訂購單憑證</h4>
-                  <p data-i18n="receiptSub" class="text-[11px] text-white/90">訂單已同步寫入 Supabase 雲端資料庫</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span id="receipt-status" class="px-2.5 py-0.5 rounded-full bg-white/25 text-xs font-bold">待確認</span>
-                <button type="button" onclick="clearReceiptCard()" data-i18n="btnCloseReceipt" title="關閉並清除憑證" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/35 text-white text-xs font-black">✕ 關閉 / 刷新</button>
               </div>
             </div>
-            <div class="p-5 space-y-3 text-xs">
-              <div class="flex justify-between items-center bg-teal-50 p-3 rounded-2xl border border-teal-200">
-                <div>
-                  <span data-i18n="orderIdLabel" class="text-slate-600 block font-bold">訂單編號</span>
-                  <span id="receipt-id" class="font-mono font-black text-base text-teal-900">DG-...</span>
-                </div>
-                <div class="text-right">
-                  <span data-i18n="totalLabel" class="text-slate-600 block font-bold">應付總金額</span>
-                  <span id="receipt-total" class="font-black text-lg text-sky-700">NT$ 0</span>
-                </div>
+
+            <div class="lg:col-span-5 flex flex-col items-center justify-center gap-2.5 bg-white/75 rounded-3xl border border-sky-200 p-4">
+              <div aria-live="polite" class="bg-white border-2 border-sky-300 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 shadow-2xs relative max-w-xs text-center">
+                <span id="dino-pinned-tag" class="hidden inline-block mb-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">
+                  📢 商行置頂公告
+                </span>
+                <p id="dino-speech-text">「吼嗚～口渴了嗎？恐龍店長提醒你趕快喝口水補充元氣喔！🦖💧」</p>
+                <div class="hidden lg:block absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-sky-300 rotate-45"></div>
               </div>
-              <div id="receipt-details" class="space-y-1.5 text-slate-700 font-medium"></div>
-              <div id="receipt-pay-action-box"></div>
-              <button type="button" onclick="downloadReceiptText()" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
-                <i class="ph-bold ph-download-simple text-base"></i> <span data-i18n="btnDownloadReceipt">下載電子訂購單明細 (.txt)</span>
+
+              <button type="button" id="dino-svg-holder" onclick="cycleDinoMascotMessage()" aria-label="點擊Q版小恐龍切換隨機問候語"
+                class="cursor-pointer select-none animate-dino bg-transparent border-0 p-0 hover:scale-105 transition-transform">
               </button>
+
+              <span data-i18n="dinoHint" class="text-[11px] font-black text-sky-700">Q版小恐龍店長・阿水 (點擊切換台詞 / 下方調色)</span>
+
+              <div class="flex flex-wrap items-center justify-center gap-2 bg-sky-50/90 border border-sky-200 px-3 py-1.5 rounded-2xl text-[11px] font-bold text-slate-700">
+                <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍身體顏色">
+                  <span>身體</span>
+                  <input type="color" id="dino-picker-body" value="#34D399" oninput="updateDinoColorLive('body', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍肚皮顏色">
+                  <span>肚皮</span>
+                  <input type="color" id="dino-picker-belly" value="#FEF08A" oninput="updateDinoColorLive('belly', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍背鰭顏色">
+                  <span>背鰭</span>
+                  <input type="color" id="dino-picker-spine" value="#0284C7" oninput="updateDinoColorLive('spine', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
+                </label>
+                <span class="text-slate-300">|</span>
+                <button type="button" onclick="applyDinoPresetPalette('#34D399', '#FEF08A', '#0284C7')" title="薄荷綠恐龍" class="w-4 h-4 rounded-full bg-emerald-400 border border-slate-400"></button>
+                <button type="button" onclick="applyDinoPresetPalette('#38BDF8', '#E0F2FE', '#F43F5E')" title="天空藍恐龍" class="w-4 h-4 rounded-full bg-sky-400 border border-slate-400"></button>
+                <button type="button" onclick="applyDinoPresetPalette('#F472B6', '#FCE7F3', '#F59E0B')" title="櫻花粉恐龍" class="w-4 h-4 rounded-full bg-pink-400 border border-slate-400"></button>
+                <button type="button" onclick="applyDinoPresetPalette('#A78BFA', '#EDE9FE', '#10B981')" title="葡萄紫恐龍" class="w-4 h-4 rounded-full bg-violet-400 border border-slate-400"></button>
+              </div>
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- 個人化會員快捷列 -->
+      <section id="personalization-bar" class="hidden max-w-6xl mx-auto px-4 py-1 w-full">
+        <div class="bg-gradient-to-r from-sky-100/80 via-white to-teal-100/80 rounded-2xl border-2 border-sky-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div id="personalization-text" class="font-bold text-slate-800 flex items-center gap-2"></div>
+          <div id="personalization-actions" class="flex items-center gap-2"></div>
+        </div>
+      </section>
+
+      <!-- 客戶專屬「我的訂單即時看板」 -->
+      <section id="my-orders-dashboard" class="hidden max-w-6xl mx-auto px-4 py-2 w-full">
+        <div class="bg-white rounded-3xl border-2 border-sky-200 p-4 sm:p-5 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+                <i class="ph-fill ph-clipboard-text text-lg"></i>
+              </span>
+              <div>
+                <h3 id="my-orders-title" data-i18n="myOrdersTitle" class="text-sm sm:text-base font-black text-slate-800">我的歷史訂單與配送進度</h3>
+                <p id="my-orders-subtitle" data-i18n="myOrdersSubtitle" class="text-[11px] text-slate-500">自動同步最新配送與退貨狀態，無需每次手動輸入單號查詢</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="refreshMyOrdersFromCloud()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs flex items-center gap-1">
+                <i class="ph-bold ph-arrows-clockwise"></i> <span data-i18n="btnRefreshOrders">重新整理進度</span>
+              </button>
+              <button type="button" onclick="openCustomerLookupModal()" data-i18n="btnLookupOther" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                查其他單號
+              </button>
+            </div>
+          </div>
+          <div id="my-orders-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </div>
+      </section>
+
+      <!-- 主購物區 -->
+      <main id="catalog-section" class="max-w-6xl mx-auto px-4 py-4 w-full flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white rounded-2xl border-2 border-sky-200 p-3.5 shadow-2xs space-y-2.5">
+              <div id="category-tabs" class="flex flex-wrap items-center gap-1.5"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div id="brand-tabs" class="flex flex-wrap items-center gap-1.5"></div>
+                <span data-i18n="brandTip" class="text-[11px] font-bold text-slate-500">💧 產地製造・整箱批發價</span>
+              </div>
+            </div>
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
+          </div>
+
+          <div id="cart-checkout-column" class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
+            <div class="bg-white rounded-3xl border-2 border-sky-200 p-5 sm:p-6 shadow-sm space-y-4">
+              <div class="flex items-center justify-between border-b-2 border-dashed border-sky-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center">
+                    <i class="ph-fill ph-shopping-cart-simple text-xl"></i>
+                  </div>
+                  <div>
+                    <h3 data-i18n="cartTitle" class="text-lg font-black text-slate-800">我的箱購購物車</h3>
+                    <p data-i18n="cartSub" class="text-[11px] text-slate-500">調整箱數即時試算免運與批發優惠</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btn-clear-cart" onclick="clearCartItems()" data-i18n="btnClearCart" class="hidden px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">清空</button>
+                  <span id="cart-total-boxes-badge" class="px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black">共 0 箱</span>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs font-bold text-amber-900 flex items-center gap-2">
+                <i class="ph-fill ph-lightbulb text-amber-500 text-base shrink-0"></i>
+                <span id="cart-nudge-text">選購滿 5 箱享專車免運，滿 10 箱享 9 折批發優惠！</span>
+              </div>
+
+              <div id="cart-wheel-badge-bar" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 px-3.5 py-2 text-xs font-black text-rose-700 flex items-center justify-between gap-2">
+                <span id="cart-wheel-badge-text">🎉 已套用輪盤中獎優惠</span>
+                <button type="button" onclick="clearActiveWheelDiscount()" class="px-2 py-0.5 rounded-lg bg-rose-200/80 hover:bg-rose-300 text-rose-800 text-[11px]">移除</button>
+              </div>
+
+              <div id="cart-items-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+
+              <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-100 space-y-1.5 text-xs sm:text-sm">
+                <div class="flex justify-between font-bold text-slate-700">
+                  <span><span data-i18n="subtotalLabel">商品小計</span> (<span id="calc-box-count">0</span> <span data-i18n="boxUnit">箱</span>)</span>
+                  <span>NT$ <span id="calc-subtotal">0</span></span>
+                </div>
+                <div class="flex justify-between font-bold text-rose-600">
+                  <span id="calc-discount-label">滿 10 箱批發 9 折</span>
+                  <span>- NT$ <span id="calc-discount">0</span></span>
+                </div>
+                <div class="flex justify-between font-bold text-teal-800">
+                  <span><span data-i18n="shippingLabel">專車運費</span> <small id="calc-shipping-rule-label" class="font-medium">(滿5箱免運)</small></span>
+                  <span id="calc-shipping">NT$ 0</span>
+                </div>
+                <div class="border-t border-dashed border-sky-200 pt-2 mt-1.5 flex items-baseline justify-between">
+                  <span data-i18n="totalLabel" class="font-black text-slate-800 text-base">應付總金額</span>
+                  <span class="text-2xl font-black text-sky-700">NT$ <span id="calc-grand-total">0</span></span>
+                </div>
+              </div>
+
+              <form id="checkout-form" onsubmit="handleOrderSubmit(event)" class="space-y-3 pt-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-black text-slate-800 flex items-center gap-1.5">
+                    <i class="ph-fill ph-map-pin text-rose-500 text-base"></i> <span data-i18n="deliveryFormTitle">收件與專車配送資料</span>
+                  </span>
+                  <button type="button" onclick="fillCustomerDemoData()" data-i18n="fillDemo" class="text-xs font-bold text-sky-700 hover:underline">填入範例</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="cust-name" data-i18n="fieldName" class="block text-xs font-bold text-slate-700 mb-1">訂購人 / 公司抬頭 *</label>
+                    <input type="text" id="cust-name" maxlength="80" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
+                  </div>
+                  <div>
+                    <label for="cust-phone" data-i18n="fieldPhone" class="block text-xs font-bold text-slate-700 mb-1">聯絡手機 *</label>
+                    <input type="tel" id="cust-phone" maxlength="25" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label for="cust-area" data-i18n="fieldArea" class="block text-xs font-bold text-slate-700 mb-1">配送路線區域 *</label>
+                    <select id="cust-area" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold bg-white"></select>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="cust-address" data-i18n="fieldAddress" class="block text-xs font-bold text-slate-700 mb-1">詳細送貨地址 *</label>
+                    <input type="text" id="cust-address" maxlength="180" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label for="cust-elevator" data-i18n="fieldElevator" class="block text-[11px] font-bold text-slate-600 mb-1">搬運條件</label>
+                    <select id="cust-elevator" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+                  </div>
+                  <div>
+                    <label for="cust-timeslot" data-i18n="fieldTimeslot" class="block text-[11px] font-bold text-slate-600 mb-1">希望配送時段</label>
+                    <select id="cust-timeslot" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label for="cust-payment" data-i18n="fieldPayment" class="block text-[11px] font-bold text-slate-600 mb-1">付款方式</label>
+                    <select id="cust-payment" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+                  </div>
+                  <div>
+                    <label for="cust-note" data-i18n="fieldNote" class="block text-[11px] font-bold text-slate-600 mb-1">統編 / 配送備註</label>
+                    <input type="text" id="cust-note" maxlength="160" placeholder="例：統編 12345678" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+                  </div>
+                </div>
+
+                <button type="submit" id="btn-submit-order" class="w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-base shadow-sm transition flex items-center justify-center gap-2">
+                  <i class="ph-fill ph-paper-plane-tilt text-xl"></i> <span>確認送出訂購單</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- 電子訂購單憑證 -->
+            <div id="receipt-card" class="hidden bg-white rounded-3xl border-2 border-teal-300 shadow-sm overflow-hidden animate-pop">
+              <div class="bg-teal-600 px-5 py-3.5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i class="ph-fill ph-check-circle text-2xl"></i>
+                  <div>
+                    <h4 data-i18n="receiptTitle" class="font-black text-sm">動感的美 • 電子訂購單憑證</h4>
+                    <p data-i18n="receiptSub" class="text-[11px] text-white/90">訂單已同步寫入 Supabase 雲端資料庫</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="receipt-status" class="px-2.5 py-0.5 rounded-full bg-white/25 text-xs font-bold">待確認</span>
+                  <button type="button" onclick="clearReceiptCard()" data-i18n="btnCloseReceipt" title="關閉並清除憑證" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/35 text-white text-xs font-black">✕ 關閉 / 刷新</button>
+                </div>
+              </div>
+              <div class="p-5 space-y-3 text-xs">
+                <div class="flex justify-between items-center bg-teal-50 p-3 rounded-2xl border border-teal-200">
+                  <div>
+                    <span data-i18n="orderIdLabel" class="text-slate-600 block font-bold">訂單編號</span>
+                    <span id="receipt-id" class="font-mono font-black text-base text-teal-900">DG-...</span>
+                  </div>
+                  <div class="text-right">
+                    <span data-i18n="totalLabel" class="text-slate-600 block font-bold">應付總金額</span>
+                    <span id="receipt-total" class="font-black text-lg text-sky-700">NT$ 0</span>
+                  </div>
+                </div>
+                <div id="receipt-details" class="space-y-1.5 text-slate-700 font-medium"></div>
+                <div id="receipt-pay-action-box"></div>
+                <button type="button" onclick="downloadReceiptText()" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                  <i class="ph-bold ph-download-simple text-base"></i> <span data-i18n="btnDownloadReceipt">下載電子訂購單明細 (.txt)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ================= 分頁 2：關於我們＆水源工藝 ================= -->
+    <section id="sf-page-about" class="hidden max-w-6xl mx-auto px-4 py-6 w-full flex-1 space-y-6 animate-pop">
+      <div class="bg-gradient-to-br from-white via-sky-50 to-teal-50 rounded-3xl border-2 border-sky-200 p-6 sm:p-8 shadow-xs space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-sky-200 pb-4">
+          <div>
+            <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black">TAIWAN LOCAL MANUFACTURER</span>
+            <h2 data-i18n="aboutTitle" class="text-2xl sm:text-3xl font-black text-slate-800 mt-2">關於「動感的美」— 台灣在地製造・產銷合一</h2>
+            <p data-i18n="aboutSubtitle" class="text-xs sm:text-sm text-slate-600 mt-1">從水源過濾、吹瓶灌裝、封箱品管到自家專車配送，不經層層盤商，把最新鮮的好水直接送到您手中。</p>
+          </div>
+          <button type="button" onclick="switchStorefrontPage('shop')" class="px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm shadow-xs">
+            💧 立即前往選購箱裝水 →
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white rounded-3xl border-2 border-sky-200 p-5 space-y-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-10 h-10 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center"><i class="ph-fill ph-drop text-2xl"></i></span>
+              <div>
+                <span class="text-[11px] font-black text-sky-600">純淨無負擔系列</span>
+                <h3 class="text-lg font-black text-slate-800">動感的美 • 多重 RO 純淨飲用水</h3>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              採用精密多道逆滲透與紫外線殺菌製程，水質純淨清澈、無雜質異味。主打 <strong>288cc 輕巧會議杯水</strong>與 <strong>600cc 經典標準箱</strong>，最適合公司會議接待、診所補習班、活動賽事與工地大量補水。
+            </p>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+              <span class="px-2.5 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200">✓ 台灣在地生產製造</span>
+              <span class="px-2.5 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200">✓ SGS 水質檢驗合格</span>
+              <span class="px-2.5 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200">✓ 288cc / 600cc 齊全規格</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-teal-200 p-5 space-y-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-10 h-10 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center"><i class="ph-fill ph-mountains text-2xl"></i></span>
+              <div>
+                <span class="text-[11px] font-black text-teal-600">天然甘甜水源系列</span>
+                <h3 class="text-lg font-black text-slate-800">加吉利 • 天然地下水體礦泉水</h3>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              嚴選優質<strong>地下水體水源</strong>，經多層過濾淨化並保留天然礦物質風味，入喉甘甜順口。提供 <strong>600cc 隨身箱</strong>與 <strong>1500cc 家庭號大瓶裝</strong>，無論日常飲用、泡茶或煮咖啡都能帶出迷人茶香。
+            </p>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+              <span class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-800 border border-teal-200">✓ 天然地下水體水源</span>
+              <span class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-800 border border-teal-200">✓ 口感甘甜適合泡茶</span>
+              <span class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-800 border border-teal-200">✓ 600cc / 1500cc 家庭號</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="bg-white/90 rounded-2xl border border-sky-100 p-4 space-y-1">
+            <p class="font-black text-sky-700 text-sm">01. 工廠直營批發價</p>
+            <p class="text-slate-600">省去中間經銷抽成，家庭囤水也能享有批發優惠。</p>
+          </div>
+          <div class="bg-white/90 rounded-2xl border border-sky-100 p-4 space-y-1">
+            <p class="font-black text-teal-700 text-sm">02. 自有貨車專車直送</p>
+            <p class="text-slate-600">高屏固定專車路線排程，不用自己去賣場辛苦搬重水。</p>
+          </div>
+          <div class="bg-white/90 rounded-2xl border border-sky-100 p-4 space-y-1">
+            <p class="font-black text-amber-700 text-sm">03. 彈性樓層搬運協助</p>
+            <p class="text-slate-600">下單可備註一樓平地、電梯或無電梯樓層搬運條件。</p>
+          </div>
+          <div class="bg-white/90 rounded-2xl border border-sky-100 p-4 space-y-1">
+            <p class="font-black text-rose-700 text-sm">04. 完善退貨逆物流</p>
+            <p class="text-slate-600">外箱完整未拆封支援線上申請逆物流回收與退款追蹤。</p>
+          </div>
+        </div>
       </div>
-    </main>
+    </section>
+
+    <!-- ================= 分頁 3：企業批發＆每日喝水計算機 ================= -->
+    <section id="sf-page-b2b" class="hidden max-w-6xl mx-auto px-4 py-6 w-full flex-1 space-y-6 animate-pop">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-3xl border-2 border-sky-200 p-6 shadow-xs space-y-4">
+          <div class="border-b border-sky-100 pb-3">
+            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black">SMART HYDRATION CALCULATOR</span>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-800 mt-1.5">🧮 家庭 / 企業 / 活動「箱數智慧計算機」</h2>
+            <p class="text-xs text-slate-500">不知道該訂幾箱？輸入人數與天數，自動幫您換算建議箱數並一鍵加入購物車！</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label for="calc-people" class="block font-bold text-slate-700 mb-1">飲用人數 (人)</label>
+              <input type="number" id="calc-people" min="1" max="5000" value="15" oninput="recalcWaterBoxEstimator()"
+                class="w-full px-3 py-2.5 rounded-xl border-2 border-sky-200 font-black text-sm" />
+            </div>
+            <div>
+              <label for="calc-days" class="block font-bold text-slate-700 mb-1">預計天數 / 場次 (天)</label>
+              <input type="number" id="calc-days" min="1" max="90" value="5" oninput="recalcWaterBoxEstimator()"
+                class="w-full px-3 py-2.5 rounded-xl border-2 border-sky-200 font-black text-sm" />
+            </div>
+            <div>
+              <label for="calc-daily-cc" class="block font-bold text-slate-700 mb-1">每人每日飲用量</label>
+              <select id="calc-daily-cc" onchange="recalcWaterBoxEstimator()"
+                class="w-full px-2.5 py-2.5 rounded-xl border-2 border-sky-200 font-bold bg-white">
+                <option value="600">活動/會議 (每人 600cc/天)</option>
+                <option value="1200" selected>辦公室/日常 (每人 1200cc/天)</option>
+                <option value="2000">工地/戶外流汗 (每人 2000cc/天)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="calc-target-product" class="block text-xs font-bold text-slate-700 mb-1">選擇想換算的水品規格：</label>
+            <select id="calc-target-product" onchange="recalcWaterBoxEstimator()"
+              class="w-full px-3 py-2.5 rounded-xl border-2 border-teal-200 bg-teal-50/40 text-xs font-black"></select>
+          </div>
+
+          <div class="bg-gradient-to-r from-sky-50 to-teal-50 rounded-2xl border-2 border-sky-200 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <p class="text-xs font-bold text-slate-600">預估總需水量：<span id="est-total-liters" class="font-black text-sky-700">90 公升</span></p>
+              <p class="text-lg sm:text-xl font-black text-slate-800">建議訂購：<span id="est-recommended-boxes" class="text-rose-600 text-2xl">7</span> 箱</p>
+              <p id="est-promo-hint" class="text-[11px] font-bold text-teal-800">✓ 已達專車免運門檻！</p>
+            </div>
+            <button type="button" onclick="applyEstimatedBoxesToCart()" class="px-5 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm shadow-sm">
+              🛒 一鍵加入購物車並前往結帳
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-3xl border-2 border-teal-200 p-6 shadow-xs flex flex-col justify-between gap-4 text-xs">
+          <div class="space-y-3">
+            <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-900 font-black">B2B WHOLESALE &amp; EVENTS</span>
+            <h3 class="text-xl font-black text-slate-800">企業行號・宮廟活動・長期配水</h3>
+            <p class="text-slate-600 leading-relaxed">
+              長期配合公司行號、營造工地、學校補習班、診所及大型宗教/運動賽事，提供穩定產能與專案報價。
+            </p>
+            <ul class="space-y-2 font-bold text-slate-700">
+              <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">🧾 <strong>正式統一編號：</strong>支援開立統編憑證與企業月結對帳。</li>
+              <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">📦 <strong>大宗專案折扣：</strong>單次 10 箱以上自動享批發折數，50 箱以上歡迎洽詢專案價。</li>
+              <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">🔄 <strong>會員一鍵續訂：</strong>登入企業會員後，結帳自動帶入抬頭、統編與常用倉庫地址。</li>
+            </ul>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="openSupportModal()" class="flex-1 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs">💬 線上批發專案詢價</button>
+            <button type="button" onclick="openMemberAuthModal()" class="flex-1 py-3 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-black text-xs">👤 註冊企業會員</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 分頁 4：配送路線＆常見問答 (FAQ) ================= -->
+    <section id="sf-page-faq" class="hidden max-w-6xl mx-auto px-4 py-6 w-full flex-1 space-y-6 animate-pop">
+      <div class="bg-white rounded-3xl border-2 border-sky-200 p-6 shadow-xs space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-800">🚚 專車配送路線範圍與常見問答 (FAQ)</h2>
+            <p class="text-xs text-slate-500 mt-1">涵蓋高雄與屏東主要專車配送區域，下單前可先確認路線與搬運規則</p>
+          </div>
+          <button type="button" onclick="switchStorefrontPage('shop')" class="px-4 py-2 rounded-xl bg-sky-600 text-white font-black text-xs">返回訂購商品</button>
+        </div>
+
+        <div class="bg-teal-50/70 rounded-2xl border border-teal-200 p-4 space-y-2.5">
+          <p class="text-xs font-black text-teal-900">📍 目前涵蓋專車配送路線區域：</p>
+          <div id="faq-routes-badges" class="flex flex-wrap gap-2 text-xs font-black"></div>
+          <p class="text-[11px] text-slate-600">※ 若您的地址位於上述區域以外或需指定特殊時段，可選擇「高雄市其他區 / 屏東縣其他區」並於備註欄說明，或先透過線上客服確認車趟。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/60 space-y-1.5">
+            <h4 class="font-black text-sky-800 text-sm">Q1. 請問買幾箱可以免運費？</h4>
+            <p class="text-slate-600 leading-relaxed">目前單筆滿 <strong id="faq-free-ship-num">5</strong> 箱即享專車免運費直送；未滿免運門檻則酌收專車配送費 NT$ <strong id="faq-ship-fee-num">100</strong>，系統會在購物車自動試算。</p>
+          </div>
+          <div class="p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/60 space-y-1.5">
+            <h4 class="font-black text-sky-800 text-sm">Q2. 沒有電梯的公寓或透天樓上可以搬運嗎？</h4>
+            <p class="text-slate-600 leading-relaxed">可以！結帳時請於「搬運條件」選擇「一樓平地放置」、「有電梯可直達」或「無電梯需人工搬運 (2-3樓 / 4樓以上)」，方便隨車人員提前安排人力。</p>
+          </div>
+          <div class="p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/60 space-y-1.5">
+            <h4 class="font-black text-sky-800 text-sm">Q3. 支援哪些付款方式？可以開統一編號嗎？</h4>
+            <p class="text-slate-600 leading-relaxed">支援「貨到付款 (現金)」、「銀行轉帳 / ATM」以及「企業月結 (需開統編)」。若需開立統編，請在「統編 / 配送備註」欄位填寫 8 碼統一編號。</p>
+          </div>
+          <div class="p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/60 space-y-1.5">
+            <h4 class="font-black text-sky-800 text-sm">Q4. 下單後如何查詢進度、取消或申請退貨？</h4>
+            <p class="text-slate-600 leading-relaxed">登入會員後首頁會自動顯示「我的歷史訂單與配送進度」；「待確認」訂單可直接線上取消，「配送中/已完成」訂單若外箱完整未拆封，亦可線上申請逆物流回收退款。</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- 頁尾 -->
     <footer class="max-w-6xl mx-auto px-4 py-6 mt-8 w-full">
@@ -386,7 +595,10 @@
           <p id="footer-hours-phone">專車配送服務時間：週一至週六 08:30 - 20:30 • 客服訂水專線：(08) 878-1688</p>
           <p id="footer-bank-info" class="text-[11px] text-teal-800 font-bold"></p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" onclick="switchStorefrontPage('about')" data-i18n="navTabAbout" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs">🏭 關於我們</button>
+          <button type="button" onclick="switchStorefrontPage('b2b')" data-i18n="navTabB2B" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs">🏢 批發與算箱機</button>
+          <button type="button" onclick="switchStorefrontPage('faq')" data-i18n="navTabFaq" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs">🚚 路線與FAQ</button>
           <button type="button" onclick="openSupportModal()" data-i18n="footerSupport" class="px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 font-bold text-xs">線上客服</button>
           <button type="button" onclick="openAdminLoginModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs flex items-center gap-1">
             <i class="ph-bold ph-lock-key"></i> <span data-i18n="adminEntry">商行管理後台</span>
@@ -399,7 +611,7 @@
   <!-- 手機版底部購物車快捷列 -->
   <div id="mobile-cart-bar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 border-t-2 border-sky-300 px-4 py-2.5 flex items-center justify-between shadow-lg">
     <span id="mobile-bar-summary" class="text-xs font-black text-slate-800">已選 0 箱 • NT$ 0</span>
-    <a href="#cart-checkout-column" data-i18n="goCheckout" class="px-4 py-2 rounded-xl bg-sky-600 text-white font-black text-xs">前往結帳</a>
+    <button type="button" onclick="switchStorefrontPage('shop'); setTimeout(() => document.getElementById('cart-checkout-column').scrollIntoView({behavior:'smooth'}), 50);" data-i18n="goCheckout" class="px-4 py-2 rounded-xl bg-sky-600 text-white font-black text-xs">前往結帳</button>
   </div>
 
   <!-- 商行管理後台視圖 -->
@@ -695,7 +907,7 @@
 
       <div id="wheel-result-banner" class="hidden rounded-2xl bg-rose-100 border-2 border-rose-300 p-3 text-xs font-black text-rose-800 space-y-2">
         <p id="wheel-result-text"></p>
-        <button type="button" onclick="closeLuckyWheelModal(); document.getElementById('cart-checkout-column').scrollIntoView({behavior:'smooth'});" class="px-4 py-1.5 rounded-xl bg-rose-600 text-white font-black text-xs">
+        <button type="button" onclick="closeLuckyWheelModal(); switchStorefrontPage('shop'); setTimeout(() => document.getElementById('cart-checkout-column').scrollIntoView({behavior:'smooth'}), 50);" class="px-4 py-1.5 rounded-xl bg-rose-600 text-white font-black text-xs">
           前往購物車查看折抵金額 →
         </button>
       </div>
@@ -757,7 +969,7 @@
         <div class="border-t border-slate-200 pt-3 space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-black text-slate-800">📦 我的近期訂購紀錄</span>
-            <button type="button" onclick="closeMemberAuthModal(); document.getElementById('my-orders-dashboard').scrollIntoView({behavior:'smooth'});" class="text-[11px] font-bold text-sky-700 hover:underline">查看完整進度看板 →</button>
+            <button type="button" onclick="closeMemberAuthModal(); switchStorefrontPage('shop'); setTimeout(() => document.getElementById('my-orders-dashboard').scrollIntoView({behavior:'smooth'}), 50);" class="text-[11px] font-bold text-sky-700 hover:underline">查看完整進度看板 →</button>
           </div>
           <div id="member-modal-orders-list" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
         </div>
@@ -1062,6 +1274,7 @@
       applyMemberAutoFill();
       renderPersonalizationBar();
       renderMyOrdersDashboard();
+      if (typeof initStorefrontSubPages === 'function') initStorefrontSubPages();
 
       const receiptCard = document.getElementById('receipt-card');
       if (receiptCard) receiptCard.classList.add('hidden');

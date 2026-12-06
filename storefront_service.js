@@ -1,5 +1,5 @@
 // =========================================================================
-// storefront_service.js - 前台目錄、購物車、下單、退貨、整站多語系與喝水籤詩 (v2.3 資安強化版)
+// storefront_service.js - 前台目錄、分頁切換、箱數計算機、購物車、下單、退貨、多語系與喝水籤詩
 // =========================================================================
 const CATEGORY_META = [
   { id: 'ALL', label: '全部品項', icon: 'ph-squares-four' },
@@ -10,6 +10,13 @@ const CATEGORY_META = [
 
 const SITE_I18N = {
   'zh-TW': {
+    navTabShop: '💧 線上訂水',
+    navTabAbout: '🏭 關於我們',
+    navTabB2B: '🏢 批發與算箱機',
+    navTabFaq: '🚚 路線與FAQ',
+    aboutTitle: '關於「動感的美」— 台灣在地製造・產銷合一',
+    aboutSubtitle: '從水源過濾、吹瓶灌裝、封箱品管到自家專車配送，不經層層盤商，把最新鮮的好水直接送到您手中。',
+    btnCalcEntry: '🧮 算算要訂幾箱',
     brandBadge: '台灣製造・箱裝水專賣',
     brandSub: '動感的美・加吉利品牌箱購 • 288cc / 600cc / 1500cc 專車直送 💧',
     navFortune: '今日喝水籤',
@@ -83,6 +90,13 @@ const SITE_I18N = {
     brandPrefix: '品牌：'
   },
   'en': {
+    navTabShop: '💧 Order Water',
+    navTabAbout: '🏭 About Us',
+    navTabB2B: '🏢 B2B & Calculator',
+    navTabFaq: '🚚 Routes & FAQ',
+    aboutTitle: 'About Donggan Beauty — Made in Taiwan, Direct from Factory',
+    aboutSubtitle: 'From water filtration, bottling, and quality control to our own fleet delivery—fresh water straight to your door.',
+    btnCalcEntry: '🧮 Case Calculator',
     brandBadge: 'Made in TW • Case Water',
     brandSub: 'Donggan Beauty & Jiajili • 288cc / 600cc / 1500cc Direct Delivery 💧',
     navFortune: 'Water Fortune',
@@ -156,6 +170,13 @@ const SITE_I18N = {
     brandPrefix: 'Brand: '
   },
   'es': {
+    navTabShop: '💧 Pedir Agua',
+    navTabAbout: '🏭 Nosotros',
+    navTabB2B: '🏢 Mayorista y Calc.',
+    navTabFaq: '🚚 Rutas y FAQ',
+    aboutTitle: 'Sobre Donggan Beauty — Fabricación Local en Taiwán',
+    aboutSubtitle: 'Desde filtración y embotellado hasta entrega con flota propia, llevando agua fresca directo a tu puerta.',
+    btnCalcEntry: '🧮 Calcular Cajas',
     brandBadge: 'Hecho en TW • Agua en Caja',
     brandSub: 'Donggan Beauty y Jiajili • 288cc / 600cc / 1500cc Entrega Directa 💧',
     navFortune: 'Fortuna del Agua',
@@ -229,6 +250,13 @@ const SITE_I18N = {
     brandPrefix: 'Marca: '
   },
   'ja': {
+    navTabShop: '💧 オンライン注文',
+    navTabAbout: '🏭 当社について',
+    navTabB2B: '🏢 法人・ケース計算機',
+    navTabFaq: '🚚 配送ルート・FAQ',
+    aboutTitle: '「動感的美」について — 台湾国内製造・産直モデル',
+    aboutSubtitle: 'ろ過・ボトリング・品質管理から自社便配送まで一貫対応。新鮮なお水を中間マージンなしでお届けします。',
+    btnCalcEntry: '🧮 ケース数計算機',
     brandBadge: '台湾製造・ケース水専門店',
     brandSub: '動感的美・加吉利 • 288cc / 600cc / 1500cc ケース直送 💧',
     navFortune: 'お水おみくじ',
@@ -307,6 +335,126 @@ function getLangPack(lang = AppState.lang) {
   return SITE_I18N[lang] || SITE_I18N['zh-TW'];
 }
 
+// --- 前台分頁切換與「箱數智慧計算機」 / FAQ 初始化 ---
+function switchStorefrontPage(pageName) {
+  const validPages = ['shop', 'about', 'b2b', 'faq'];
+  const target = validPages.includes(pageName) ? pageName : 'shop';
+  validPages.forEach(p => {
+    const pageEl = document.getElementById(`sf-page-${p}`);
+    const tabEl = document.getElementById(`sf-tab-${p}`);
+    if (pageEl) pageEl.classList.toggle('hidden', p !== target);
+    if (tabEl) {
+      tabEl.className = p === target
+        ? 'px-2.5 sm:px-3 py-1 rounded-xl bg-sky-600 text-white font-black text-xs transition shadow-2xs'
+        : 'px-2.5 sm:px-3 py-1 rounded-xl text-slate-700 hover:bg-white font-black text-xs transition';
+    }
+  });
+  if (target === 'b2b') {
+    populateEstimatorProducts();
+    recalcWaterBoxEstimator();
+  }
+  if (target === 'faq') {
+    renderFaqRoutesAndRules();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function initStorefrontSubPages() {
+  populateEstimatorProducts();
+  recalcWaterBoxEstimator();
+  renderFaqRoutesAndRules();
+}
+
+function populateEstimatorProducts() {
+  const sel = document.getElementById('calc-target-product');
+  if (!sel) return;
+  const prev = sel.value;
+  const activeProds = (AppState.products || []).filter(p => p.active);
+  sel.innerHTML = activeProds.map(p => {
+    const totalCc = (p.volumeCc || 600) * (p.bottlesPerBox || 24);
+    const totalL = (totalCc / 1000).toFixed(1).replace(/\.0$/, '');
+    return `<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}（${escapeHTML(p.spec)}・每箱約 ${totalL} 公升・NT$${p.price}）</option>`;
+  }).join('');
+  if (prev && [...sel.options].some(o => o.value === prev)) {
+    sel.value = prev;
+  }
+}
+
+function recalcWaterBoxEstimator() {
+  const peopleEl = document.getElementById('calc-people');
+  const daysEl = document.getElementById('calc-days');
+  const dailyEl = document.getElementById('calc-daily-cc');
+  const prodSel = document.getElementById('calc-target-product');
+  if (!peopleEl || !daysEl || !dailyEl || !prodSel) return;
+
+  const people = Math.max(1, parseInt(peopleEl.value, 10) || 1);
+  const days = Math.max(1, parseInt(daysEl.value, 10) || 1);
+  const dailyCc = Math.max(200, parseInt(dailyEl.value, 10) || 1200);
+  const totalCc = people * days * dailyCc;
+  const totalLiters = (totalCc / 1000).toFixed(1).replace(/\.0$/, '');
+
+  const prod = (AppState.products || []).find(p => p.id === prodSel.value) || (AppState.products || [])[0];
+  const boxCc = prod ? ((prod.volumeCc || 600) * (prod.bottlesPerBox || 24)) : 14400;
+  const recBoxes = Math.max(1, Math.ceil(totalCc / boxCc));
+
+  document.getElementById('est-total-liters').textContent = `${totalLiters} 公升`;
+  document.getElementById('est-recommended-boxes').textContent = recBoxes;
+
+  const r = AppState.promoRules || DEFAULT_PROMO_RULES;
+  const hintEl = document.getElementById('est-promo-hint');
+  if (hintEl) {
+    if (r.discountEnabled && recBoxes >= r.discountMinBoxes) {
+      hintEl.textContent = `🎉 滿 ${r.discountMinBoxes} 箱！同時享有專車免運費＋批發折扣優惠`;
+    } else if (recBoxes >= r.freeShippingMinBoxes) {
+      hintEl.textContent = `✓ 已達專車免運門檻（滿 ${r.freeShippingMinBoxes} 箱免運）！`;
+    } else {
+      hintEl.textContent = `再多備 ${r.freeShippingMinBoxes - recBoxes} 箱即可享專車免運費（現省 NT$${r.shippingFee}）`;
+    }
+  }
+}
+
+function applyEstimatedBoxesToCart() {
+  const prodSel = document.getElementById('calc-target-product');
+  const boxesEl = document.getElementById('est-recommended-boxes');
+  if (!prodSel || !boxesEl) return;
+  const prodId = prodSel.value;
+  const qty = Math.max(1, parseInt(boxesEl.textContent, 10) || 1);
+  const prod = AppState.products.find(p => p.id === prodId && p.active);
+  if (!prod) {
+    showToast('請先選擇有效的飲用水商品', 'warning');
+    return;
+  }
+  const maxStock = typeof prod.stock === 'number' ? prod.stock : 999;
+  const finalQty = Math.min(maxStock, qty);
+  if (finalQty <= 0) {
+    showToast('此商品目前暫時售完補貨中', 'warning');
+    return;
+  }
+  AppState.cart[prodId] = finalQty;
+  renderProducts();
+  renderCart();
+  switchStorefrontPage('shop');
+  setTimeout(() => {
+    const col = document.getElementById('cart-checkout-column');
+    if (col) col.scrollIntoView({ behavior: 'smooth' });
+  }, 80);
+  showToast(`已依計算結果將「${prod.name}」× ${finalQty} 箱加入購物車！`, 'success');
+}
+
+function renderFaqRoutesAndRules() {
+  const routesEl = document.getElementById('faq-routes-badges');
+  if (routesEl && Array.isArray(DELIVERY_ROUTES)) {
+    routesEl.innerHTML = DELIVERY_ROUTES.map(route =>
+      `<span class="px-3 py-1.5 rounded-xl bg-white text-teal-900 border border-teal-300 shadow-2xs">🚚 ${escapeHTML(route)}</span>`
+    ).join('');
+  }
+  const r = AppState.promoRules || DEFAULT_PROMO_RULES;
+  const fsEl = document.getElementById('faq-free-ship-num');
+  const sfEl = document.getElementById('faq-ship-fee-num');
+  if (fsEl) fsEl.textContent = r.freeShippingMinBoxes;
+  if (sfEl) sfEl.textContent = r.shippingFee;
+}
+
 function applySiteLanguage(lang) {
   const validLang = ['zh-TW', 'en', 'es', 'ja'].includes(lang) ? lang : 'zh-TW';
   AppState.lang = validLang;
@@ -370,6 +518,7 @@ function applyShopAndPromoUI() {
 
   document.getElementById('calc-discount-label').textContent = r.discountEnabled ? `滿 ${r.discountMinBoxes} 箱批發 ${foldText}` : '批發折扣 (未啟用)';
   document.getElementById('calc-shipping-rule-label').textContent = r.freeShippingMinBoxes === 0 ? '(全館免運)' : `(滿${r.freeShippingMinBoxes}箱免運)`;
+  renderFaqRoutesAndRules();
 }
 
 function calculateOrderTotals(itemsArray) {
@@ -456,6 +605,7 @@ function renderFilterTabs() {
 
 function selectCategory(catId) {
   AppState.selectedCategory = catId;
+  switchStorefrontPage('shop');
   renderFilterTabs();
   renderProducts();
 }
@@ -675,7 +825,7 @@ function renderCart() {
   updateUXProgressStep(false);
 }
 
-// --- 今日喝水籤詩（支援強制置頂＋隨機字詞組合＋多語系） ---
+// --- 今日喝水籤詩 ---
 function openWaterFortuneModal() {
   const modal = document.getElementById('fortune-modal');
   if (!modal) return;
@@ -766,6 +916,7 @@ function quickAddFortuneWaterToCart() {
   }
   updateCartQty(f.productId, 1);
   closeWaterFortuneModal();
+  switchStorefrontPage('shop');
   showToast(`已將 1 箱「${f.productName}」加入購物車！`, 'success');
 }
 
