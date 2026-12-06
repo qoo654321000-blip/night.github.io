@@ -1,5 +1,5 @@
 // =========================================================================
-// member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.3 資安強化版)
+// member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.5 資安強化版)
 // =========================================================================
 function openMemberAuthModal() {
   document.getElementById('member-auth-modal').classList.remove('hidden');
@@ -142,7 +142,7 @@ async function handleMemberLogin(e) {
       showToast('會員登入成功！已自動帶入常用配送資訊', 'success');
       return;
     }
-    showToast('雲端驗證服務暫時異常，請稍後再試', 'warning');
+    showToast('雲端驗證服務暫時異常：' + (error ? error.message : '請稍後再試'), 'warning');
     return;
   }
 
@@ -218,37 +218,50 @@ async function saveMemberProfileSettings(e) {
 }
 
 function lookupAndResetMemberAccount() {
-  const phone = document.getElementById('rec-phone').value.trim().replace(/[-\s]/g, '');
-  const email = document.getElementById('rec-email').value.trim().toLowerCase();
+  const phone = document.getElementById('rec-phone').value.trim();
+  const email = document.getElementById('rec-email').value.trim();
   if (!phone || !email) {
     showToast('請完整輸入註冊手機與電子信箱', 'warning');
     return;
   }
-  const found = AppState.members.find(m => (m.phone || '').replace(/[-\s]/g, '') === phone && (m.email || '').toLowerCase() === email);
   const box = document.getElementById('recover-result-box');
-  if (!found) {
-    box.classList.add('hidden');
-    showToast('查無符合的手機與信箱資料', 'warning');
-    return;
-  }
-  AppState.recoveredMemberUsername = found.username;
-  document.getElementById('recover-found-info').textContent = `✅ 已驗證身分，帳號：【 ${found.username} 】，請於下方直接設定新密碼`;
+  document.getElementById('recover-found-info').textContent = '請輸入新密碼並點擊「重設密碼」進行雲端身分核對';
   box.classList.remove('hidden');
 }
 
 async function confirmMemberPasswordReset() {
+  const phone = document.getElementById('rec-phone').value.trim();
+  const email = document.getElementById('rec-email').value.trim();
   const np = document.getElementById('rec-new-pwd').value;
-  if (!np || np.length < 6) { showToast('新密碼至少需 6 碼', 'warning'); return; }
-  const m = AppState.members.find(x => x.username === AppState.recoveredMemberUsername);
-  if (m) {
-    const ok = await dbUpsertMember({ ...m, password: np });
-    if (ok) {
-      document.getElementById('recover-found-info').textContent = `🎉 密碼已成功重設！請使用新密碼登入`;
-      document.getElementById('rec-new-pwd').value = '';
-      AppState.recoveredMemberUsername = null;
-      showToast('會員密碼已更新並同步雲端', 'success');
-    }
+
+  if (!phone || !email) {
+    showToast('請先填寫註冊手機與電子信箱', 'warning');
+    return;
   }
+  if (!np || np.length < 6) {
+    showToast('新密碼至少需 6 碼', 'warning');
+    return;
+  }
+  if (!db) {
+    showToast('目前無法連線至雲端資料庫', 'warning');
+    return;
+  }
+
+  const { data, error } = await db.rpc('reset_member_password_secure', {
+    p_phone: phone,
+    p_email: email,
+    p_new_password: np
+  });
+
+  if (error || !data || !data.ok) {
+    const reason = data && data.reason;
+    showToast(reason === 'NOT_FOUND' ? '查無符合的手機與信箱資料' : '密碼重設失敗，請確認輸入資料', 'warning');
+    return;
+  }
+
+  document.getElementById('recover-found-info').textContent = `🎉 帳號【 ${data.username} 】密碼已成功重設！請使用新密碼登入`;
+  document.getElementById('rec-new-pwd').value = '';
+  showToast('會員密碼已更新並同步雲端', 'success');
 }
 
 function renderPersonalizationBar() {
