@@ -1,5 +1,5 @@
 // =========================================================================
-// member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.2)
+// member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.3 資安強化版)
 // =========================================================================
 function openMemberAuthModal() {
   document.getElementById('member-auth-modal').classList.remove('hidden');
@@ -69,16 +69,28 @@ function evaluatePasswordStrength(pwd) {
 
 async function handleMemberRegister(e) {
   e.preventDefault();
-  const username = document.getElementById('mem-reg-user').value.trim();
-  const name = document.getElementById('mem-reg-name').value.trim();
-  const companyName = document.getElementById('mem-reg-company').value.trim();
-  const taxId = document.getElementById('mem-reg-taxid').value.trim();
-  const phone = document.getElementById('mem-reg-phone').value.trim();
-  const email = document.getElementById('mem-reg-email').value.trim();
+  const username = clampText(document.getElementById('mem-reg-user').value, 32);
+  const name = clampText(document.getElementById('mem-reg-name').value, 50);
+  const companyName = clampText(document.getElementById('mem-reg-company').value, 80);
+  const taxId = clampText(document.getElementById('mem-reg-taxid').value, 12);
+  const phone = clampText(document.getElementById('mem-reg-phone').value, 20);
+  const email = clampText(document.getElementById('mem-reg-email').value, 100);
   const password = document.getElementById('mem-reg-pwd').value;
   const deliveryArea = document.getElementById('mem-reg-area').value;
-  const address = document.getElementById('mem-reg-address').value.trim();
+  const address = clampText(document.getElementById('mem-reg-address').value, 180);
 
+  if (!/^[A-Za-z0-9_.-]{4,32}$/.test(username)) {
+    showToast('會員帳號僅限 4-32 碼英數字或底線', 'warning');
+    return;
+  }
+  if (taxId && !/^\d{8}$/.test(taxId)) {
+    showToast('統一編號格式須為 8 碼數字', 'warning');
+    return;
+  }
+  if (!password || password.length < 6) {
+    showToast('設定密碼至少需 6 碼', 'warning');
+    return;
+  }
   if (AppState.members.some(m => m.username.toLowerCase() === username.toLowerCase())) {
     showToast('此會員帳號已存在，請更換其他帳號！', 'warning');
     return;
@@ -95,6 +107,7 @@ async function handleMemberRegister(e) {
 
   const ok = await dbUpsertMember(member);
   if (ok) {
+    document.getElementById('mem-reg-pwd').value = '';
     setLoggedInMember(safeMember);
     closeMemberAuthModal();
     showToast(`註冊成功！歡迎 ${name}`, 'success');
@@ -103,11 +116,16 @@ async function handleMemberRegister(e) {
 
 async function handleMemberLogin(e) {
   e.preventDefault();
-  const u = document.getElementById('mem-login-user').value.trim();
+  const u = clampText(document.getElementById('mem-login-user').value, 40);
   const p = document.getElementById('mem-login-pwd').value;
+  if (!u || !p) {
+    showToast('請輸入會員帳號與密碼', 'warning');
+    return;
+  }
 
   if (db) {
     const { data, error } = await db.rpc('verify_member_login', { p_identifier: u, p_password: p });
+    document.getElementById('mem-login-pwd').value = '';
     if (!error && data) {
       if (!data.ok) {
         const msgMap = {
@@ -124,21 +142,18 @@ async function handleMemberLogin(e) {
       showToast('會員登入成功！已自動帶入常用配送資訊', 'success');
       return;
     }
+    showToast('雲端驗證服務暫時異常，請稍後再試', 'warning');
+    return;
   }
 
-  const found = AppState.members.find(
-    m => m.username.toLowerCase() === u.toLowerCase() || (m.phone || '').replace(/[-\s]/g, '') === u.replace(/[-\s]/g, '')
-  );
-  if (!found) { showToast('查無此會員帳號或手機', 'warning'); return; }
-  if (found.disabled) { showToast('此會員帳號已被停用，請聯繫商行客服！', 'warning'); return; }
-  setLoggedInMember(found);
-  closeMemberAuthModal();
-  showToast('會員登入成功！', 'success');
+  showToast('目前為離線模式，無法驗證會員密碼', 'warning');
 }
 
 async function setLoggedInMember(m) {
-  AppState.currentMember = m;
-  sessionStorage.setItem(STORAGE_KEYS.CURRENT_MEMBER, m.username);
+  const safeCopy = { ...m };
+  delete safeCopy.password;
+  AppState.currentMember = safeCopy;
+  sessionStorage.setItem(STORAGE_KEYS.CURRENT_MEMBER, safeCopy.username);
   if (db) await syncAllFromSupabase();
   updateMemberHeaderUI();
   applyMemberAutoFill();
@@ -179,13 +194,18 @@ function applyMemberAutoFill() {
 async function saveMemberProfileSettings(e) {
   e.preventDefault();
   if (!AppState.currentMember) return;
+  const taxId = clampText(document.getElementById('prof-taxid').value, 12);
+  if (taxId && !/^\d{8}$/.test(taxId)) {
+    showToast('統一編號格式須為 8 碼數字', 'warning');
+    return;
+  }
   Object.assign(AppState.currentMember, {
-    name: document.getElementById('prof-name').value.trim(),
-    companyName: document.getElementById('prof-company').value.trim(),
-    taxId: document.getElementById('prof-taxid').value.trim(),
-    phone: document.getElementById('prof-phone').value.trim(),
+    name: clampText(document.getElementById('prof-name').value, 50),
+    companyName: clampText(document.getElementById('prof-company').value, 80),
+    taxId,
+    phone: clampText(document.getElementById('prof-phone').value, 20),
     deliveryArea: document.getElementById('prof-area').value,
-    address: document.getElementById('prof-address').value.trim(),
+    address: clampText(document.getElementById('prof-address').value, 180),
     elevator: document.getElementById('prof-elevator').value,
     favCategory: document.getElementById('prof-fav-cat').value
   });
@@ -200,6 +220,10 @@ async function saveMemberProfileSettings(e) {
 function lookupAndResetMemberAccount() {
   const phone = document.getElementById('rec-phone').value.trim().replace(/[-\s]/g, '');
   const email = document.getElementById('rec-email').value.trim().toLowerCase();
+  if (!phone || !email) {
+    showToast('請完整輸入註冊手機與電子信箱', 'warning');
+    return;
+  }
   const found = AppState.members.find(m => (m.phone || '').replace(/[-\s]/g, '') === phone && (m.email || '').toLowerCase() === email);
   const box = document.getElementById('recover-result-box');
   if (!found) {
@@ -217,10 +241,13 @@ async function confirmMemberPasswordReset() {
   if (!np || np.length < 6) { showToast('新密碼至少需 6 碼', 'warning'); return; }
   const m = AppState.members.find(x => x.username === AppState.recoveredMemberUsername);
   if (m) {
-    await dbUpsertMember({ ...m, password: np });
-    document.getElementById('recover-found-info').textContent = `🎉 密碼已成功重設！請使用新密碼登入`;
-    document.getElementById('rec-new-pwd').value = '';
-    showToast('會員密碼已更新並加密同步雲端', 'success');
+    const ok = await dbUpsertMember({ ...m, password: np });
+    if (ok) {
+      document.getElementById('recover-found-info').textContent = `🎉 密碼已成功重設！請使用新密碼登入`;
+      document.getElementById('rec-new-pwd').value = '';
+      AppState.recoveredMemberUsername = null;
+      showToast('會員密碼已更新並同步雲端', 'success');
+    }
   }
 }
 

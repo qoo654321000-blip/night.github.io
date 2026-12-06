@@ -1,5 +1,5 @@
 // =========================================================================
-// config_db.js - 「動感的美」雲端資料庫、安全驗證與統一選項設定核心層 (v2.2 強化版)
+// config_db.js - 「動感的美」雲端資料庫、安全驗證與統一選項設定核心層 (v2.3 資安強化版)
 // =========================================================================
 const SUPABASE_URL = 'https://qjmjfplojnxwxanweohg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_iwHlzBu2EGyAU67HpGye9g_3wlUGVzk';
@@ -105,9 +105,19 @@ const STORAGE_KEYS = {
   LANG: 'donggan_water_lang_v1',
   ADMIN_SESSION: 'donggan_water_admin_logged_in',
   ADMIN_TOKEN_TS: 'donggan_water_admin_login_ts',
-  ADMIN_AUTH_PAIR: 'donggan_water_admin_auth_pair',
   CURRENT_MEMBER: 'donggan_water_current_member_v4'
 };
+
+// 安全記憶體憑證暫存（不寫入 sessionStorage / localStorage，防止同源 XSS 竊取明文帳密）
+let _runtimeAdminCredentials = null;
+
+function setRuntimeAdminCredentials(u, p) {
+  _runtimeAdminCredentials = (u && p) ? { u: String(u), p: String(p) } : null;
+}
+
+function clearRuntimeAdminCredentials() {
+  _runtimeAdminCredentials = null;
+}
 
 const FALLBACK_DEFAULT_PRODUCTS = [
   {
@@ -225,7 +235,31 @@ function escapeHTML(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/'/g, '&#39;')
+    .replace(/`/g, '&#96;');
+}
+
+function sanitizeImageUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href;
+    }
+  } catch (e) {
+    return '';
+  }
+  return '';
+}
+
+function sanitizeHexColor(hex, fallback = '#0284C7') {
+  const val = String(hex || '').trim();
+  return /^#[0-9A-Fa-f]{6}$/.test(val) ? val : fallback;
+}
+
+function clampText(str, maxLen = 300) {
+  return String(str ?? '').trim().slice(0, maxLen);
 }
 
 function populateSelectOptions(selectId, optionsList, includeAllLabel = null) {
@@ -295,8 +329,12 @@ function updateDBStatusBadge(status, text) {
 }
 
 function initSupabaseClient() {
+  // 清除舊版可能殘留的明文帳密儲存鍵
+  try { sessionStorage.removeItem('donggan_water_admin_auth_pair'); } catch (e) {}
   if (window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY) {
-    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
   } else {
     updateDBStatusBadge('local', '本地暫存模式');
   }
@@ -304,107 +342,109 @@ function initSupabaseClient() {
 
 function mapProductFromDB(p) {
   return {
-    id: p.id,
-    brand: p.brand || '動感的美',
-    name: p.name,
-    category: p.category || 'pure',
-    volumeCc: p.volume_cc || 600,
-    bottlesPerBox: p.bottles_per_box || 24,
-    spec: p.spec,
-    waterSource: p.water_source || '',
-    waterInfo: p.water_info || '',
-    price: p.price || 0,
-    stock: p.stock ?? 0,
-    desc: p.description || '',
-    tags: Array.isArray(p.tags) ? p.tags : [],
-    imageUrl: p.image_url || '',
+    id: String(p.id || ''),
+    brand: clampText(p.brand || '動感的美', 40),
+    name: clampText(p.name, 100),
+    category: ['pure', 'mineral', 'charcoal'].includes(p.category) ? p.category : 'pure',
+    volumeCc: Math.max(1, parseInt(p.volume_cc, 10) || 600),
+    bottlesPerBox: Math.max(1, parseInt(p.bottles_per_box, 10) || 24),
+    spec: clampText(p.spec, 80),
+    waterSource: clampText(p.water_source || '', 120),
+    waterInfo: clampText(p.water_info || '', 120),
+    price: Math.max(0, parseInt(p.price, 10) || 0),
+    stock: Math.max(0, parseInt(p.stock ?? 0, 10) || 0),
+    desc: clampText(p.description || '', 500),
+    tags: Array.isArray(p.tags) ? p.tags.map(t => clampText(t, 30)) : [],
+    imageUrl: sanitizeImageUrl(p.image_url || ''),
     active: p.active !== false,
-    reviews: Array.isArray(p.reviews) ? p.reviews : []
+    reviews: Array.isArray(p.reviews) ? p.reviews.slice(0, 50) : []
   };
 }
 
 function mapProductToDB(p) {
   return {
-    id: p.id,
-    brand: p.brand || '動感的美',
-    name: p.name,
-    category: p.category || 'pure',
-    volume_cc: parseInt(p.volumeCc, 10) || 600,
-    bottles_per_box: parseInt(p.bottlesPerBox, 10) || 24,
-    spec: p.spec,
-    water_source: p.waterSource || '',
-    water_info: p.waterInfo || '',
-    price: p.price || 0,
-    stock: p.stock ?? 0,
-    description: p.desc || '',
-    tags: p.tags || [],
-    image_url: p.imageUrl || '',
+    id: String(p.id),
+    brand: clampText(p.brand || '動感的美', 40),
+    name: clampText(p.name, 100),
+    category: ['pure', 'mineral', 'charcoal'].includes(p.category) ? p.category : 'pure',
+    volume_cc: Math.max(1, parseInt(p.volumeCc, 10) || 600),
+    bottles_per_box: Math.max(1, parseInt(p.bottlesPerBox, 10) || 24),
+    spec: clampText(p.spec, 80),
+    water_source: clampText(p.waterSource || '', 120),
+    water_info: clampText(p.waterInfo || '', 120),
+    price: Math.max(1, parseInt(p.price, 10) || 0),
+    stock: Math.max(0, parseInt(p.stock ?? 0, 10) || 0),
+    description: clampText(p.desc || '', 500),
+    tags: Array.isArray(p.tags) ? p.tags.map(t => clampText(t, 30)).slice(0, 10) : [],
+    image_url: sanitizeImageUrl(p.imageUrl || ''),
     active: p.active !== false,
-    reviews: p.reviews || []
+    reviews: Array.isArray(p.reviews) ? p.reviews.slice(0, 50) : []
   };
 }
 
 function mapMemberFromDB(m) {
   return {
     id: m.id,
-    username: m.username,
-    name: m.name,
-    companyName: m.company_name || '',
-    taxId: m.tax_id || '',
-    phone: m.phone,
-    email: m.email,
-    deliveryArea: m.delivery_area || '大寮區',
-    address: m.address || '',
-    elevator: m.elevator || '一樓平地放置',
-    favCategory: m.fav_category || 'pure',
-    totalBoxesOrdered: m.total_boxes_ordered || 0,
+    username: clampText(m.username, 40),
+    name: clampText(m.name, 60),
+    companyName: clampText(m.company_name || '', 80),
+    taxId: clampText(m.tax_id || '', 20),
+    phone: clampText(m.phone, 25),
+    email: clampText(m.email, 100),
+    deliveryArea: DELIVERY_ROUTES.includes(m.delivery_area) ? m.delivery_area : '大寮區',
+    address: clampText(m.address || '', 200),
+    elevator: ELEVATOR_OPTIONS.includes(m.elevator) ? m.elevator : '一樓平地放置',
+    favCategory: ['pure', 'mineral', 'charcoal'].includes(m.fav_category) ? m.fav_category : 'pure',
+    totalBoxesOrdered: Math.max(0, parseInt(m.total_boxes_ordered, 10) || 0),
     disabled: !!m.disabled
   };
 }
 
 function mapMemberToDB(m) {
   const payload = {
-    username: m.username,
-    name: m.name,
-    company_name: m.companyName || '',
-    tax_id: m.taxId || '',
-    phone: m.phone,
-    email: m.email,
-    delivery_area: m.deliveryArea || '大寮區',
-    address: m.address || '',
-    elevator: m.elevator || '一樓平地放置',
-    fav_category: m.favCategory || 'pure',
-    total_boxes_ordered: m.totalBoxesOrdered || 0,
+    username: clampText(m.username, 40),
+    name: clampText(m.name, 60),
+    company_name: clampText(m.companyName || '', 80),
+    tax_id: clampText(m.taxId || '', 20),
+    phone: clampText(m.phone, 25),
+    email: clampText(m.email, 100),
+    delivery_area: DELIVERY_ROUTES.includes(m.deliveryArea) ? m.deliveryArea : '大寮區',
+    address: clampText(m.address || '', 200),
+    elevator: ELEVATOR_OPTIONS.includes(m.elevator) ? m.elevator : '一樓平地放置',
+    fav_category: ['pure', 'mineral', 'charcoal'].includes(m.favCategory) ? m.favCategory : 'pure',
+    total_boxes_ordered: Math.max(0, parseInt(m.totalBoxesOrdered, 10) || 0),
     disabled: !!m.disabled
   };
-  if (m.password) payload.password = m.password;
+  if (typeof m.password === 'string' && m.password.trim().length >= 6) {
+    payload.password = m.password;
+  }
   return payload;
 }
 
 function mapOrderFromDB(o) {
   return {
-    orderId: o.order_id,
-    createdAt: o.created_at,
-    status: o.status,
-    memberUsername: o.member_username || '',
-    customerName: o.customer_name,
-    customerPhone: o.customer_phone,
-    deliveryArea: o.delivery_area || '',
-    address: o.address,
-    elevator: o.elevator || '',
-    timeSlot: o.time_slot || '',
-    payment: o.payment || '',
-    paymentStatus: o.payment_status || '未付款',
-    tradeNo: o.trade_no || '',
-    note: o.note || '無',
+    orderId: clampText(o.order_id, 40),
+    createdAt: clampText(o.created_at, 40),
+    status: clampText(o.status, 20),
+    memberUsername: clampText(o.member_username || '', 40),
+    customerName: clampText(o.customer_name, 80),
+    customerPhone: clampText(o.customer_phone, 25),
+    deliveryArea: clampText(o.delivery_area || '', 30),
+    address: clampText(o.address, 220),
+    elevator: clampText(o.elevator || '', 40),
+    timeSlot: clampText(o.time_slot || '', 40),
+    payment: clampText(o.payment || '', 40),
+    paymentStatus: clampText(o.payment_status || '未付款', 20),
+    tradeNo: clampText(o.trade_no || '', 40),
+    note: clampText(o.note || '無', 200),
     items: Array.isArray(o.items) ? o.items : [],
-    totalBoxes: o.total_boxes || 0,
-    subtotal: o.subtotal || 0,
-    discount: o.discount || 0,
-    shipping: o.shipping || 0,
-    grandTotal: o.grand_total || 0,
-    refundedAmount: o.refunded_amount || 0,
-    rmaStatus: o.rma_status || '無退貨'
+    totalBoxes: Math.max(0, parseInt(o.total_boxes, 10) || 0),
+    subtotal: Math.max(0, parseInt(o.subtotal, 10) || 0),
+    discount: Math.max(0, parseInt(o.discount, 10) || 0),
+    shipping: Math.max(0, parseInt(o.shipping, 10) || 0),
+    grandTotal: Math.max(0, parseInt(o.grand_total, 10) || 0),
+    refundedAmount: Math.max(0, parseInt(o.refunded_amount, 10) || 0),
+    rmaStatus: clampText(o.rma_status || '無退貨', 20)
   };
 }
 
@@ -438,24 +478,24 @@ function mapOrderToDB(o) {
 function mapRmaFromDB(r) {
   return {
     id: r.id,
-    rmaNo: r.rma_no,
-    orderId: r.order_id,
-    customerName: r.customer_name,
-    customerPhone: r.customer_phone,
-    address: r.address || '',
-    reason: r.reason,
+    rmaNo: clampText(r.rma_no, 40),
+    orderId: clampText(r.order_id, 40),
+    customerName: clampText(r.customer_name, 80),
+    customerPhone: clampText(r.customer_phone, 25),
+    address: clampText(r.address || '', 220),
+    reason: clampText(r.reason, 80),
     items: Array.isArray(r.items) ? r.items : [],
-    returnBoxes: r.return_boxes || 0,
-    refundAmount: r.refund_amount || 0,
-    logisticsStatus: r.logistics_status || '待派車回收',
-    refundStatus: r.refund_status || '待退款',
-    refundMethod: r.refund_method || '原付款方式退回',
-    refundAccount: r.refund_account || '',
-    refundTradeNo: r.refund_trade_no || '',
-    pickupDriver: r.pickup_driver || '',
+    returnBoxes: Math.max(0, parseInt(r.return_boxes, 10) || 0),
+    refundAmount: Math.max(0, parseInt(r.refund_amount, 10) || 0),
+    logisticsStatus: clampText(r.logistics_status || '待派車回收', 20),
+    refundStatus: clampText(r.refund_status || '待退款', 20),
+    refundMethod: clampText(r.refund_method || '原付款方式退回', 30),
+    refundAccount: clampText(r.refund_account || '', 80),
+    refundTradeNo: clampText(r.refund_trade_no || '', 40),
+    pickupDriver: clampText(r.pickup_driver || '', 40),
     restocked: !!r.restocked,
-    note: r.note || '',
-    createdAt: r.created_at
+    note: clampText(r.note || '', 200),
+    createdAt: clampText(r.created_at, 40)
   };
 }
 
@@ -483,16 +523,18 @@ function mapRmaToDB(r) {
 }
 
 function getAdminAuthPair() {
-  try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEYS.ADMIN_AUTH_PAIR) || 'null');
-  } catch (e) {
-    return null;
-  }
+  return _runtimeAdminCredentials;
 }
 
 async function adminCallRpc(action, payload) {
   const auth = getAdminAuthPair();
-  if (!db || !auth) return false;
+  if (!db) return false;
+  if (!auth) {
+    showToast('管理連線階段已過期或重新整理，請重新驗證管理員密碼以執行變更', 'warning');
+    if (typeof adminLogout === 'function') adminLogout();
+    if (typeof openAdminLoginModal === 'function') openAdminLoginModal();
+    return false;
+  }
   const { data, error } = await db.rpc('admin_exec_action', {
     p_username: auth.u,
     p_password: auth.p,
@@ -536,20 +578,24 @@ async function syncAllFromSupabase() {
           AppState.wheelConfig = {
             enabled: row.config_value.enabled !== false,
             slots: Array.isArray(row.config_value.slots) && row.config_value.slots.length === 6
-              ? row.config_value.slots
+              ? row.config_value.slots.map((s, idx) => ({
+                  label: clampText(s.label || `${s.discountFold} 折`, 20),
+                  discountFold: Math.min(9.9, Math.max(0.5, parseFloat(s.discountFold) || 9.0)),
+                  color: sanitizeHexColor(s.color, DEFAULT_WHEEL_CONFIG.slots[idx].color)
+                }))
               : JSON.parse(JSON.stringify(DEFAULT_WHEEL_CONFIG.slots))
           };
           localStorage.setItem(STORAGE_KEYS.WHEEL_CFG, JSON.stringify(AppState.wheelConfig));
         }
         if (row.config_key === 'dino_config' && row.config_value) {
           AppState.dinoConfig = {
-            bodyColor: row.config_value.bodyColor || DEFAULT_DINO_CONFIG.bodyColor,
-            bellyColor: row.config_value.bellyColor || DEFAULT_DINO_CONFIG.bellyColor,
-            spineColor: row.config_value.spineColor || DEFAULT_DINO_CONFIG.spineColor,
+            bodyColor: sanitizeHexColor(row.config_value.bodyColor, DEFAULT_DINO_CONFIG.bodyColor),
+            bellyColor: sanitizeHexColor(row.config_value.bellyColor, DEFAULT_DINO_CONFIG.bellyColor),
+            spineColor: sanitizeHexColor(row.config_value.spineColor, DEFAULT_DINO_CONFIG.spineColor),
             pinnedEnabled: !!row.config_value.pinnedEnabled,
-            pinnedMessage: row.config_value.pinnedMessage || '',
+            pinnedMessage: clampText(row.config_value.pinnedMessage || '', 150),
             lines: Array.isArray(row.config_value.lines) && row.config_value.lines.length > 0
-              ? row.config_value.lines
+              ? row.config_value.lines.map(l => clampText(l, 150))
               : [...DEFAULT_DINO_CONFIG.lines]
           };
           localStorage.setItem(STORAGE_KEYS.DINO_CFG, JSON.stringify(AppState.dinoConfig));
@@ -557,9 +603,9 @@ async function syncAllFromSupabase() {
         if (row.config_key === 'fortune_config' && row.config_value) {
           AppState.fortuneConfig = {
             pinnedEnabled: !!row.config_value.pinnedEnabled,
-            pinnedMessage: row.config_value.pinnedMessage || '',
+            pinnedMessage: clampText(row.config_value.pinnedMessage || '', 150),
             lines: Array.isArray(row.config_value.lines) && row.config_value.lines.length > 0
-              ? row.config_value.lines
+              ? row.config_value.lines.map(l => clampText(l, 150))
               : [...DEFAULT_FORTUNE_CONFIG.lines]
           };
           localStorage.setItem(STORAGE_KEYS.FORTUNE, JSON.stringify(AppState.fortuneConfig));
@@ -578,14 +624,14 @@ async function syncAllFromSupabase() {
         AppState.members = (adminData.members || []).map(mapMemberFromDB);
         AppState.rmaRequests = (adminData.rmas || []).map(mapRmaFromDB);
         AppState.supportTickets = (adminData.tickets || []).map(t => ({
-          id: t.id,
-          clientKey: t.client_key || '',
-          customerName: t.customer_name,
-          phone: t.phone,
-          message: t.message,
-          time: t.time,
-          adminReply: t.admin_reply || '',
-          replyTime: t.reply_time || ''
+          id: clampText(t.id, 40),
+          clientKey: clampText(t.client_key || '', 40),
+          customerName: clampText(t.customer_name, 60),
+          phone: clampText(t.phone, 25),
+          message: clampText(t.message, 500),
+          time: clampText(t.time, 40),
+          adminReply: clampText(t.admin_reply || '', 500),
+          replyTime: clampText(t.reply_time || '', 40)
         }));
       }
     } else if (AppState.currentMember) {
@@ -617,12 +663,17 @@ function loadLocalFallback() {
   }
   try {
     const rawP = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUCTS) || '[]');
-    AppState.products = Array.isArray(rawP) && rawP.length > 0 ? rawP : JSON.parse(JSON.stringify(FALLBACK_DEFAULT_PRODUCTS));
+    AppState.products = Array.isArray(rawP) && rawP.length > 0
+      ? rawP.map(p => ({ ...p, imageUrl: sanitizeImageUrl(p.imageUrl || '') }))
+      : JSON.parse(JSON.stringify(FALLBACK_DEFAULT_PRODUCTS));
   } catch (e) {
     AppState.products = JSON.parse(JSON.stringify(FALLBACK_DEFAULT_PRODUCTS));
   }
   try { AppState.orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || '[]'); } catch (e) {}
-  try { AppState.members = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS) || '[]'); } catch (e) {}
+  try {
+    const rawM = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS) || '[]');
+    AppState.members = Array.isArray(rawM) ? rawM.map(m => { const c = { ...m }; delete c.password; return c; }) : [];
+  } catch (e) {}
   try { AppState.rmaRequests = JSON.parse(localStorage.getItem(STORAGE_KEYS.RMA) || '[]'); } catch (e) {}
   try { AppState.supportTickets = JSON.parse(localStorage.getItem(STORAGE_KEYS.SUPPORT) || '[]'); } catch (e) {}
   try {
@@ -639,8 +690,8 @@ function loadLocalFallback() {
       const parsed = JSON.parse(fc);
       AppState.fortuneConfig = {
         pinnedEnabled: !!parsed.pinnedEnabled,
-        pinnedMessage: parsed.pinnedMessage || '',
-        lines: Array.isArray(parsed.lines) && parsed.lines.length > 0 ? parsed.lines : [...DEFAULT_FORTUNE_CONFIG.lines]
+        pinnedMessage: clampText(parsed.pinnedMessage || '', 150),
+        lines: Array.isArray(parsed.lines) && parsed.lines.length > 0 ? parsed.lines.map(l => clampText(l, 150)) : [...DEFAULT_FORTUNE_CONFIG.lines]
       };
     }
   } catch (e) {}
@@ -660,13 +711,13 @@ function loadLocalFallback() {
     if (dc) {
       const parsedDc = JSON.parse(dc);
       AppState.dinoConfig = {
-        bodyColor: parsedDc.bodyColor || DEFAULT_DINO_CONFIG.bodyColor,
-        bellyColor: parsedDc.bellyColor || DEFAULT_DINO_CONFIG.bellyColor,
-        spineColor: parsedDc.spineColor || DEFAULT_DINO_CONFIG.spineColor,
+        bodyColor: sanitizeHexColor(parsedDc.bodyColor, DEFAULT_DINO_CONFIG.bodyColor),
+        bellyColor: sanitizeHexColor(parsedDc.bellyColor, DEFAULT_DINO_CONFIG.bellyColor),
+        spineColor: sanitizeHexColor(parsedDc.spineColor, DEFAULT_DINO_CONFIG.spineColor),
         pinnedEnabled: !!parsedDc.pinnedEnabled,
-        pinnedMessage: parsedDc.pinnedMessage || '',
+        pinnedMessage: clampText(parsedDc.pinnedMessage || '', 150),
         lines: Array.isArray(parsedDc.lines) && parsedDc.lines.length > 0
-          ? parsedDc.lines
+          ? parsedDc.lines.map(l => clampText(l, 150))
           : [...DEFAULT_DINO_CONFIG.lines]
       };
     }
@@ -793,14 +844,14 @@ async function dbUpsertSupportTicket(ticket) {
   localStorage.setItem(STORAGE_KEYS.SUPPORT, JSON.stringify(AppState.supportTickets));
   if (!db) return;
   await db.from('support_tickets').upsert({
-    id: ticket.id,
-    client_key: ticket.clientKey || '',
-    customer_name: ticket.customerName,
-    phone: ticket.phone,
-    message: ticket.message,
-    time: ticket.time,
-    admin_reply: ticket.adminReply || '',
-    reply_time: ticket.replyTime || ''
+    id: clampText(ticket.id, 40),
+    client_key: clampText(ticket.clientKey || '', 40),
+    customer_name: clampText(ticket.customerName, 60),
+    phone: clampText(ticket.phone, 25),
+    message: clampText(ticket.message, 500),
+    time: clampText(ticket.time, 40),
+    admin_reply: clampText(ticket.adminReply || '', 500),
+    reply_time: clampText(ticket.replyTime || '', 40)
   });
 }
 

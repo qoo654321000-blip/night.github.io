@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co;" />
   <title>動感的美 | 台灣在地飲用水製造・箱裝水專車直送商城</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -95,7 +98,6 @@
     <section id="top" class="max-w-6xl mx-auto px-4 pt-5 pb-3 w-full">
       <div class="bg-gradient-to-br from-white via-sky-50 to-teal-50/70 rounded-3xl border-2 border-sky-200 p-5 sm:p-7 shadow-xs space-y-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <!-- 左側品牌介紹與功能按鈕 -->
           <div class="lg:col-span-7 space-y-4">
             <div class="space-y-2">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold">
@@ -123,7 +125,6 @@
 
             <div id="hero-promo-badges" class="flex flex-wrap items-center gap-2"></div>
 
-            <!-- 步驟進度條 -->
             <div class="bg-white/90 rounded-2xl border border-sky-200 p-3 max-w-xl">
               <div class="flex items-center justify-between text-[11px] sm:text-xs font-black">
                 <div id="ux-step-1" class="flex items-center gap-1.5 text-sky-700">
@@ -144,7 +145,6 @@
             </div>
           </div>
 
-          <!-- 右側 Q版小恐龍看板店長（支援即時自由調色） -->
           <div class="lg:col-span-5 flex flex-col items-center justify-center gap-2.5 bg-white/75 rounded-3xl border border-sky-200 p-4">
             <div aria-live="polite" class="bg-white border-2 border-sky-300 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 shadow-2xs relative max-w-xs text-center">
               <span id="dino-pinned-tag" class="hidden inline-block mb-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">
@@ -160,7 +160,6 @@
 
             <span data-i18n="dinoHint" class="text-[11px] font-black text-sky-700">Q版小恐龍店長・阿水 (點擊切換台詞 / 下方調色)</span>
 
-            <!-- 小恐龍即時調色盤 -->
             <div class="flex flex-wrap items-center justify-center gap-2 bg-sky-50/90 border border-sky-200 px-3 py-1.5 rounded-2xl text-[11px] font-bold text-slate-700">
               <label class="inline-flex items-center gap-1 cursor-pointer" title="調整小恐龍身體顏色">
                 <span>身體</span>
@@ -222,7 +221,6 @@
     <!-- 主購物區 -->
     <main id="catalog-section" class="max-w-6xl mx-auto px-4 py-4 w-full flex-1">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <!-- 左側商品選購 -->
         <div class="lg:col-span-7 space-y-4">
           <div class="bg-white rounded-2xl border-2 border-sky-200 p-3.5 shadow-2xs space-y-2.5">
             <div id="category-tabs" class="flex flex-wrap items-center gap-1.5"></div>
@@ -234,7 +232,6 @@
           <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
         </div>
 
-        <!-- 右側購物車與配送資料 -->
         <div id="cart-checkout-column" class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
           <div class="bg-white rounded-3xl border-2 border-sky-200 p-5 sm:p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between border-b-2 border-dashed border-sky-100 pb-3">
@@ -295,11 +292,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label for="cust-name" data-i18n="fieldName" class="block text-xs font-bold text-slate-700 mb-1">訂購人 / 公司抬頭 *</label>
-                  <input type="text" id="cust-name" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
+                  <input type="text" id="cust-name" maxlength="80" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
                 </div>
                 <div>
                   <label for="cust-phone" data-i18n="fieldPhone" class="block text-xs font-bold text-slate-700 mb-1">聯絡手機 *</label>
-                  <input type="tel" id="cust-phone" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
+                  <input type="tel" id="cust-phone" maxlength="25" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
                 </div>
               </div>
 
@@ -310,7 +307,7 @@
                 </div>
                 <div class="sm:col-span-2">
                   <label for="cust-address" data-i18n="fieldAddress" class="block text-xs font-bold text-slate-700 mb-1">詳細送貨地址 *</label>
-                  <input type="text" id="cust-address" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
+                  <input type="text" id="cust-address" maxlength="180" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
                 </div>
               </div>
 
@@ -332,7 +329,7 @@
                 </div>
                 <div>
                   <label for="cust-note" data-i18n="fieldNote" class="block text-[11px] font-bold text-slate-600 mb-1">統編 / 配送備註</label>
-                  <input type="text" id="cust-note" placeholder="例：統編 12345678" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+                  <input type="text" id="cust-note" maxlength="160" placeholder="例：統編 12345678" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
                 </div>
               </div>
 
@@ -518,7 +515,7 @@
           <div class="md:col-span-2"><label class="inline-flex items-center gap-2 font-black"><input type="checkbox" id="promo-discount-enabled" /> 啟用多箱批發折扣</label></div>
           <div><label class="block font-bold mb-1">滿幾箱享批發折扣</label><input type="number" id="promo-discount-boxes" min="1" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-black" /></div>
           <div><label class="block font-bold mb-1">折數 (例如 90 = 9折)</label><input type="number" id="promo-discount-percent" min="10" max="99" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-black" /></div>
-          <div class="md:col-span-2"><label class="block font-bold mb-1">頂部公告欄自訂文字 (留空自動顯示規則)</label><input type="text" id="promo-custom-banner" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div class="md:col-span-2"><label class="block font-bold mb-1">頂部公告欄自訂文字 (留空自動顯示規則)</label><input type="text" id="promo-custom-banner" maxlength="150" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-500 text-white font-black">儲存並同步雲端</button></div>
         </form>
       </div>
@@ -570,12 +567,12 @@
               <input type="checkbox" id="admin-dino-pinned-toggle" class="w-4 h-4 accent-emerald-600" />
               <span>置頂小恐龍對話</span>
             </label>
-            <input type="text" id="admin-dino-pinned-input" placeholder="輸入小恐龍優先顯示的主打公告..." class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white font-bold" />
+            <input type="text" id="admin-dino-pinned-input" maxlength="150" placeholder="輸入小恐龍優先顯示的主打公告..." class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white font-bold" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shrink-0">儲存恐龍設定</button>
           </div>
         </form>
         <form onsubmit="addAdminDinoLine(event)" class="flex gap-2">
-          <input type="text" id="new-dino-line-input" required placeholder="新增小恐龍隨機對話台詞..." class="flex-1 px-3.5 py-2 rounded-xl border-2 border-emerald-200 font-bold" />
+          <input type="text" id="new-dino-line-input" maxlength="150" required placeholder="新增小恐龍隨機對話台詞..." class="flex-1 px-3.5 py-2 rounded-xl border-2 border-emerald-200 font-bold" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 text-white font-black">+ 新增台詞</button>
         </form>
         <div id="admin-dino-lines-list" class="space-y-2"></div>
@@ -592,7 +589,7 @@
           </label>
         </div>
         <div class="flex flex-col sm:flex-row gap-3">
-          <input type="text" id="fortune-pinned-input" placeholder="輸入強制置頂的喝水籤詩或主打公告..." class="flex-1 px-4 py-2.5 rounded-2xl border-2 border-rose-200 text-sm font-bold" />
+          <input type="text" id="fortune-pinned-input" maxlength="150" placeholder="輸入強制置頂的喝水籤詩或主打公告..." class="flex-1 px-4 py-2.5 rounded-2xl border-2 border-rose-200 text-sm font-bold" />
           <button type="button" onclick="saveFortunePinnedMessage()" class="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs sm:text-sm">儲存置頂設定</button>
         </div>
       </div>
@@ -607,7 +604,7 @@
         </div>
 
         <form onsubmit="addNewFortuneLine(event)" class="flex flex-col sm:flex-row gap-2.5">
-          <input type="text" id="new-fortune-line-input" required placeholder="輸入新的喝水籤詩句子..." class="flex-1 px-4 py-2.5 rounded-2xl border-2 border-amber-200 text-sm font-bold" />
+          <input type="text" id="new-fortune-line-input" maxlength="150" required placeholder="輸入新的喝水籤詩句子..." class="flex-1 px-4 py-2.5 rounded-2xl border-2 border-amber-200 text-sm font-bold" />
           <button type="button" onclick="generateRandomFortuneWordsIntoInput()" class="px-4 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-black text-xs sm:text-sm shrink-0">🎲 隨機生成字詞</button>
           <button type="submit" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm shrink-0">+ 新增籤詩</button>
         </form>
@@ -632,13 +629,13 @@
     <div id="admin-panel-settings" class="hidden bg-white rounded-3xl border-2 border-sky-200 p-6 space-y-4">
       <h3 class="text-lg font-black text-slate-800 border-b pb-3">⚙️ 商行基本設定與公休公告開關</h3>
       <form onsubmit="saveShopSettingsForm(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-        <div><label class="block font-bold mb-1">商行名稱</label><input type="text" id="set-shop-name" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-        <div><label class="block font-bold mb-1">訂水專線</label><input type="text" id="set-shop-phone" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-        <div><label class="block font-bold mb-1">配送服務時間</label><input type="text" id="set-shop-hours" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-        <div><label class="block font-bold mb-1">匯款專戶資訊</label><input type="text" id="set-shop-bank" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+        <div><label class="block font-bold mb-1">商行名稱</label><input type="text" id="set-shop-name" maxlength="50" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+        <div><label class="block font-bold mb-1">訂水專線</label><input type="text" id="set-shop-phone" maxlength="30" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+        <div><label class="block font-bold mb-1">配送服務時間</label><input type="text" id="set-shop-hours" maxlength="60" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+        <div><label class="block font-bold mb-1">匯款專戶資訊</label><input type="text" id="set-shop-bank" maxlength="120" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
         <div class="md:col-span-2 bg-rose-50 p-3 rounded-xl border border-rose-200 space-y-2">
           <label class="inline-flex items-center gap-2 font-black text-rose-700"><input type="checkbox" id="set-paused-toggle" /> 啟用暫停接單 / 公休橫幅</label>
-          <input type="text" id="set-paused-text" class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-white font-bold" />
+          <input type="text" id="set-paused-text" maxlength="150" class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-white font-bold" />
         </div>
         <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-6 py-2.5 rounded-xl bg-sky-600 text-white font-black">儲存商行設定</button></div>
       </form>
@@ -689,10 +686,8 @@
       </div>
 
       <div class="relative w-72 h-72 mx-auto flex items-center justify-center">
-        <!-- 頂部紅色指針 -->
         <div class="absolute -top-2 z-20 w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-rose-600 drop-shadow"></div>
         <canvas id="lucky-wheel-canvas" width="280" height="280" class="rounded-full shadow-lg"></canvas>
-        <!-- 中心旋轉按鈕 -->
         <button type="button" id="btn-spin-wheel" onclick="spinLuckyWheel()" class="absolute z-10 w-16 h-16 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-300 border-4 border-amber-300 font-black text-xs shadow-lg flex items-center justify-center">
           開始<br/>抽獎
         </button>
@@ -728,19 +723,19 @@
         <form onsubmit="saveMemberProfileSettings(event)" class="space-y-2.5">
           <p class="font-black text-slate-700">常用配送路線與企業統編設定 (結帳自動帶入)：</p>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="block font-bold mb-1">聯絡人姓名 *</label><input type="text" id="prof-name" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-            <div><label class="block font-bold mb-1">聯絡手機 *</label><input type="tel" id="prof-phone" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">聯絡人姓名 *</label><input type="text" id="prof-name" maxlength="50" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">聯絡手機 *</label><input type="tel" id="prof-phone" maxlength="20" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="block font-bold mb-1">公司抬頭 (選填)</label><input type="text" id="prof-company" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-            <div><label class="block font-bold mb-1">統一編號 (選填)</label><input type="text" id="prof-taxid" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">公司抬頭 (選填)</label><input type="text" id="prof-company" maxlength="80" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">統一編號 (選填)</label><input type="text" id="prof-taxid" maxlength="8" pattern="\d{8}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block font-bold mb-1">預設區域</label>
               <select id="prof-area" class="w-full px-2 py-2 rounded-xl border-2 border-slate-200 font-bold bg-white"></select>
             </div>
-            <div class="col-span-2"><label class="block font-bold mb-1">常用送貨地址</label><input type="text" id="prof-address" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div class="col-span-2"><label class="block font-bold mb-1">常用送貨地址</label><input type="text" id="prof-address" maxlength="180" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -776,27 +771,27 @@
         </div>
 
         <form id="mem-form-login" onsubmit="handleMemberLogin(event)" class="space-y-3 text-xs">
-          <div><label class="block font-bold mb-1">會員帳號或手機號碼</label><input type="text" id="mem-login-user" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="block font-bold mb-1">會員密碼</label><input type="password" id="mem-login-pwd" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">會員帳號或手機號碼</label><input type="text" id="mem-login-user" autocomplete="username" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">會員密碼</label><input type="password" id="mem-login-pwd" autocomplete="current-password" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold" /></div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-sky-600 text-white font-black">立即登入會員</button>
         </form>
 
         <form id="mem-form-register" onsubmit="handleMemberRegister(event)" class="hidden space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="block font-bold mb-1">專屬帳號 *</label><input type="text" id="mem-reg-user" minlength="4" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-            <div><label class="block font-bold mb-1">聯絡人姓名 *</label><input type="text" id="mem-reg-name" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">專屬帳號 *</label><input type="text" id="mem-reg-user" minlength="4" maxlength="32" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">聯絡人姓名 *</label><input type="text" id="mem-reg-name" maxlength="50" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="block font-bold mb-1">公司抬頭 (選填)</label><input type="text" id="mem-reg-company" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-            <div><label class="block font-bold mb-1">統一編號 (選填)</label><input type="text" id="mem-reg-taxid" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">公司抬頭 (選填)</label><input type="text" id="mem-reg-company" maxlength="80" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">統一編號 (選填)</label><input type="text" id="mem-reg-taxid" maxlength="8" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="block font-bold mb-1">聯絡手機 *</label><input type="tel" id="mem-reg-phone" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-            <div><label class="block font-bold mb-1">電子信箱 *</label><input type="email" id="mem-reg-email" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">聯絡手機 *</label><input type="tel" id="mem-reg-phone" maxlength="20" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">電子信箱 *</label><input type="email" id="mem-reg-email" maxlength="100" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           </div>
           <div>
             <label class="block font-bold mb-1">設定密碼 (至少 6 碼) *</label>
-            <input type="password" id="mem-reg-pwd" minlength="6" required oninput="evaluatePasswordStrength(this.value)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            <input type="password" id="mem-reg-pwd" minlength="6" autocomplete="new-password" required oninput="evaluatePasswordStrength(this.value)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
             <div class="mt-1 flex items-center gap-2">
               <div class="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden"><div id="pwd-strength-bar" class="h-full w-0 bg-rose-500 transition-all"></div></div>
               <span id="pwd-strength-text" class="text-[11px] font-bold text-slate-500">尚未輸入</span>
@@ -807,19 +802,19 @@
               <label class="block font-bold mb-1">預設路線</label>
               <select id="mem-reg-area" class="w-full px-2 py-2 rounded-xl border-2 border-slate-200 font-bold bg-white"></select>
             </div>
-            <div class="col-span-2"><label class="block font-bold mb-1">常用送貨地址</label><input type="text" id="mem-reg-address" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+            <div class="col-span-2"><label class="block font-bold mb-1">常用送貨地址</label><input type="text" id="mem-reg-address" maxlength="180" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           </div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white font-black">完成註冊並登入</button>
         </form>
 
         <div id="mem-form-recover" class="hidden space-y-3 text-xs">
-          <div><label class="block font-bold mb-1">註冊聯絡手機 *</label><input type="tel" id="rec-phone" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="block font-bold mb-1">註冊電子信箱 *</label><input type="email" id="rec-email" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">註冊聯絡手機 *</label><input type="tel" id="rec-phone" maxlength="20" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">註冊電子信箱 *</label><input type="email" id="rec-email" maxlength="100" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           <button type="button" onclick="lookupAndResetMemberAccount()" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-900 font-black">查詢帳號密碼 / 重設</button>
           <div id="recover-result-box" class="hidden bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 space-y-2">
             <p id="recover-found-info" class="font-black text-sky-700"></p>
             <div class="flex gap-2">
-              <input type="password" id="rec-new-pwd" minlength="6" placeholder="輸入新密碼" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 font-bold bg-white" />
+              <input type="password" id="rec-new-pwd" minlength="6" autocomplete="new-password" placeholder="輸入新密碼" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 font-bold bg-white" />
               <button type="button" onclick="confirmMemberPasswordReset()" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">重設密碼</button>
             </div>
           </div>
@@ -836,7 +831,7 @@
         <button type="button" onclick="closeCustomerLookupModal()" class="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
       </div>
       <div class="flex gap-2">
-        <input type="text" id="customer-lookup-input" placeholder="輸入完整手機或單號 (DG-...)" class="flex-1 px-3.5 py-2 rounded-xl border-2 border-rose-200 text-sm font-bold" />
+        <input type="text" id="customer-lookup-input" maxlength="40" placeholder="輸入完整手機或單號 (DG-...)" class="flex-1 px-3.5 py-2 rounded-xl border-2 border-rose-200 text-sm font-bold" />
         <button type="button" onclick="searchCustomerOrders()" class="px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">查詢</button>
       </div>
       <div id="customer-lookup-results" class="max-h-72 overflow-y-auto space-y-2.5 pr-1"></div>
@@ -884,9 +879,9 @@
         </div>
         <div id="rma-bank-account-box" class="hidden">
           <label class="block font-bold mb-1">退款銀行代碼與帳號 *</label>
-          <input type="text" id="rma-refund-account" placeholder="例：812 台新銀行 2068-10-00123456" class="w-full px-3 py-2 rounded-xl border-2 border-amber-200 font-bold" />
+          <input type="text" id="rma-refund-account" maxlength="80" placeholder="例：812 台新銀行 2068-10-00123456" class="w-full px-3 py-2 rounded-xl border-2 border-amber-200 font-bold" />
         </div>
-        <div><label class="block font-bold mb-1">回收備註</label><input type="text" id="rma-note" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+        <div><label class="block font-bold mb-1">回收備註</label><input type="text" id="rma-note" maxlength="200" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeCustomerRmaModal()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">取消</button>
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-black">送出退貨申請單</button>
@@ -905,13 +900,13 @@
       <div id="review-list-container" class="flex-1 overflow-y-auto space-y-2.5 text-xs"></div>
       <form onsubmit="submitProductReview(event)" class="border-t pt-3 space-y-2 shrink-0 text-xs">
         <div class="flex gap-2">
-          <input type="text" id="rev-author" required placeholder="您的暱稱" class="flex-1 px-3 py-1.5 rounded-xl border font-bold" />
+          <input type="text" id="rev-author" maxlength="40" required placeholder="您的暱稱" class="flex-1 px-3 py-1.5 rounded-xl border font-bold" />
           <select id="rev-rating" class="px-2.5 py-1.5 rounded-xl border font-bold bg-amber-50">
             <option value="5">⭐⭐⭐⭐⭐ 5分</option><option value="4">⭐⭐⭐⭐ 4分</option><option value="3">⭐⭐⭐ 3分</option>
           </select>
         </div>
         <div class="flex gap-2">
-          <input type="text" id="rev-comment" required placeholder="分享口感或配送體驗..." class="flex-1 px-3 py-2 rounded-xl border-2 border-sky-200 font-bold" />
+          <input type="text" id="rev-comment" maxlength="250" required placeholder="分享口感或配送體驗..." class="flex-1 px-3 py-2 rounded-xl border-2 border-sky-200 font-bold" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 text-white font-black">發表</button>
         </div>
       </form>
@@ -928,11 +923,11 @@
       <div id="support-chat-history" class="flex-1 min-h-[160px] max-h-60 overflow-y-auto bg-slate-50 rounded-2xl p-3.5 border space-y-2.5 text-xs"></div>
       <form onsubmit="sendCustomerSupportMessage(event)" class="space-y-2 shrink-0">
         <div class="grid grid-cols-2 gap-2">
-          <input type="text" id="sup-cust-name" required placeholder="您的稱呼 *" class="px-3 py-1.5 rounded-xl border text-xs font-bold" />
-          <input type="tel" id="sup-cust-phone" required oninput="renderSupportChatHistory()" placeholder="聯絡手機 *" class="px-3 py-1.5 rounded-xl border text-xs font-bold" />
+          <input type="text" id="sup-cust-name" maxlength="50" required placeholder="您的稱呼 *" class="px-3 py-1.5 rounded-xl border text-xs font-bold" />
+          <input type="tel" id="sup-cust-phone" maxlength="25" required oninput="renderSupportChatHistory()" placeholder="聯絡手機 *" class="px-3 py-1.5 rounded-xl border text-xs font-bold" />
         </div>
         <div class="flex gap-2">
-          <input type="text" id="sup-msg-input" required placeholder="輸入想詢問的箱數、路線或報價問題..." class="flex-1 px-3.5 py-2 rounded-xl border-2 border-teal-200 text-xs font-bold" />
+          <input type="text" id="sup-msg-input" maxlength="500" required placeholder="輸入想詢問的箱數、路線或報價問題..." class="flex-1 px-3.5 py-2 rounded-xl border-2 border-teal-200 text-xs font-bold" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-black text-xs">傳送</button>
         </div>
       </form>
@@ -948,18 +943,18 @@
       </div>
       <div id="login-error-banner" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 px-4 py-2.5 text-rose-700 text-xs font-black"><span id="login-error-text"></span></div>
       <form onsubmit="handleAdminLoginSubmit(event)" class="space-y-3 text-xs">
-        <div><label class="block font-bold mb-1">管理員帳號</label><input type="text" id="admin-username-input" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold" /></div>
+        <div><label class="block font-bold mb-1">管理員帳號</label><input type="text" id="admin-username-input" autocomplete="username" maxlength="40" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold" /></div>
         <div>
           <label class="block font-bold mb-1">管理員密碼</label>
           <div class="relative">
-            <input type="password" id="admin-password-input" required class="w-full px-3.5 pr-10 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+            <input type="password" id="admin-password-input" autocomplete="current-password" required class="w-full px-3.5 pr-10 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
             <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"><i class="ph-bold ph-eye text-base"></i></button>
           </div>
         </div>
         <div>
           <label class="block font-bold mb-1">圖形驗證碼</label>
           <div class="flex items-center gap-2">
-            <input type="text" id="admin-captcha-input" maxlength="4" required class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-200 font-mono font-black uppercase" />
+            <input type="text" id="admin-captcha-input" maxlength="4" autocomplete="off" required class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-200 font-mono font-black uppercase" />
             <canvas id="captcha-canvas" width="120" height="44" onclick="generateCaptcha()" class="rounded-xl border-2 border-sky-200 cursor-pointer"></canvas>
           </div>
         </div>
@@ -994,24 +989,24 @@
             </select>
           </div>
         </div>
-        <div><label class="block font-bold mb-1">商品名稱 *</label><input type="text" id="edit-prod-name" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+        <div><label class="block font-bold mb-1">商品名稱 *</label><input type="text" id="edit-prod-name" maxlength="100" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
         <div class="grid grid-cols-3 gap-2">
-          <div><label class="block font-bold mb-1">單瓶容量 (cc)</label><input type="number" id="edit-prod-cc" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="block font-bold mb-1">每箱瓶數</label><input type="number" id="edit-prod-bottles" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="block font-bold mb-1">規格顯示 *</label><input type="text" id="edit-prod-spec" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">單瓶容量 (cc)</label><input type="number" id="edit-prod-cc" min="1" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">每箱瓶數</label><input type="number" id="edit-prod-bottles" min="1" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">規格顯示 *</label><input type="text" id="edit-prod-spec" maxlength="80" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block font-bold mb-1">單箱售價 (NT$) *</label><input type="number" id="edit-prod-price" min="1" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-black text-sky-700" /></div>
           <div><label class="block font-bold mb-1">現有庫存箱數 *</label><input type="number" id="edit-prod-stock" min="0" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-black text-teal-700" /></div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="block font-bold mb-1">水源類型</label><input type="text" id="edit-prod-source" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="block font-bold mb-1">檢驗標示</label><input type="text" id="edit-prod-waterinfo" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">水源類型</label><input type="text" id="edit-prod-source" maxlength="120" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="block font-bold mb-1">檢驗標示</label><input type="text" id="edit-prod-waterinfo" maxlength="120" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
         </div>
-        <div><label class="block font-bold mb-1">圖片網址 (選填)</label><input type="text" id="edit-prod-img-url" oninput="updateProductImgPreviewFromUrl(this.value)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200" /></div>
-        <div><label class="block font-bold mb-1">商品介紹文案 *</label><textarea id="edit-prod-desc" rows="2" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200"></textarea></div>
+        <div><label class="block font-bold mb-1">圖片網址 (僅限 https:// 或 http://)</label><input type="url" id="edit-prod-img-url" oninput="updateProductImgPreviewFromUrl(this.value)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200" /></div>
+        <div><label class="block font-bold mb-1">商品介紹文案 *</label><textarea id="edit-prod-desc" rows="2" maxlength="500" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200"></textarea></div>
         <div class="flex items-center justify-between">
-          <input type="text" id="edit-prod-tags" placeholder="標籤 (逗號分隔)" class="flex-1 mr-3 px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          <input type="text" id="edit-prod-tags" maxlength="120" placeholder="標籤 (逗號分隔)" class="flex-1 mr-3 px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
           <label class="inline-flex items-center gap-1.5 font-black"><input type="checkbox" id="edit-prod-active" checked /> 上架中</label>
         </div>
         <div class="flex justify-end gap-2 pt-2">

@@ -1,15 +1,19 @@
 // =========================================================================
-// admin_service.js - 「動感的美」商行管理後台全功能模組 (v2.2 喝水籤詩強化版)
+// admin_service.js - 「動感的美」商行管理後台全功能模組 (v2.3 資安強化版)
 // =========================================================================
 const ADMIN_SESSION_TTL_MS = 4 * 60 * 60 * 1000;
+const ADMIN_MAX_LOGIN_ATTEMPTS = 5;
+const ADMIN_LOCKOUT_MS = 60 * 1000;
+let _adminFailedAttempts = 0;
+let _adminLockoutUntil = 0;
 
 function isAdminSessionValid() {
   if (sessionStorage.getItem(STORAGE_KEYS.ADMIN_SESSION) !== 'true') return false;
   const loginTs = parseInt(sessionStorage.getItem(STORAGE_KEYS.ADMIN_TOKEN_TS) || '0', 10);
-  if (!loginTs || (Date.now() - loginTs > ADMIN_SESSION_TTL_MS)) {
+  if (!loginTs || (Date.now() - loginTs > ADMIN_SESSION_TTL_MS) || !getAdminAuthPair()) {
     sessionStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
     sessionStorage.removeItem(STORAGE_KEYS.ADMIN_TOKEN_TS);
-    sessionStorage.removeItem(STORAGE_KEYS.ADMIN_AUTH_PAIR);
+    clearRuntimeAdminCredentials();
     return false;
   }
   return true;
@@ -32,22 +36,41 @@ function toggleLoginPasswordVisibility() {
   const i = document.getElementById('admin-password-input');
   i.type = i.type === 'password' ? 'text' : 'password';
 }
+
+function generateSecureRandomIndex(max) {
+  if (window.crypto && window.crypto.getRandomValues) {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+
 function generateCaptcha() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
-  for (let i = 0; i < 4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+  for (let i = 0; i < 4; i++) code += chars.charAt(generateSecureRandomIndex(chars.length));
   AppState.currentCaptcha = code;
   const canvas = document.getElementById('captcha-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#F0F9FF';
   ctx.fillRect(0, 0, 120, 44);
+  // 干擾線防止簡易 OCR
+  for (let l = 0; l < 3; l++) {
+    ctx.beginPath();
+    ctx.moveTo(generateSecureRandomIndex(120), generateSecureRandomIndex(44));
+    ctx.lineTo(generateSecureRandomIndex(120), generateSecureRandomIndex(44));
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
   ctx.font = '900 22px monospace';
   ctx.textBaseline = 'middle';
   for (let i = 0; i < 4; i++) {
     ctx.save();
     ctx.translate(18 + i * 25, 22);
-    ctx.rotate((Math.random() * 20 - 10) * Math.PI / 180);
+    ctx.rotate((generateSecureRandomIndex(20) - 10) * Math.PI / 180);
     ctx.fillStyle = ['#0369A1', '#BE123C', '#0F766E', '#1E293B'][i];
     ctx.fillText(code[i], -6, 0);
     ctx.restore();
@@ -56,18 +79,27 @@ function generateCaptcha() {
 
 async function handleAdminLoginSubmit(e) {
   e.preventDefault();
-  const u = document.getElementById('admin-username-input').value.trim();
-  const p = document.getElementById('admin-password-input').value;
-  const c = document.getElementById('admin-captcha-input').value.trim().toUpperCase();
   const errBanner = document.getElementById('login-error-banner');
   const errText = document.getElementById('login-error-text');
 
-  if (c !== AppState.currentCaptcha) {
+  if (Date.now() < _adminLockoutUntil) {
+    const sec = Math.ceil((_adminLockoutUntil - Date.now()) / 1000);
+    errText.textContent = `嘗試次數過多，請於 ${sec} 秒後再試`;
+    errBanner.classList.remove('hidden');
+    return;
+  }
+
+  const u = clampText(document.getElementById('admin-username-input').value, 40);
+  const p = document.getElementById('admin-password-input').value;
+  const c = document.getElementById('admin-captcha-input').value.trim().toUpperCase();
+
+  if (!AppState.currentCaptcha || c !== AppState.currentCaptcha) {
     errText.textContent = '驗證碼錯誤';
     errBanner.classList.remove('hidden');
     generateCaptcha();
     return;
   }
+  AppState.currentCaptcha = '';
 
   if (!db) {
     errText.textContent = '無法連線至雲端驗證服務，請檢查網路';
@@ -88,15 +120,23 @@ async function handleAdminLoginSubmit(e) {
   }
 
   if (!verified) {
+    _adminFailedAttempts += 1;
+    if (_adminFailedAttempts >= ADMIN_MAX_LOGIN_ATTEMPTS) {
+      _adminLockoutUntil = Date.now() + ADMIN_LOCKOUT_MS;
+      _adminFailedAttempts = 0;
+    }
     errText.textContent = '管理員帳號或密碼錯誤';
     errBanner.classList.remove('hidden');
+    document.getElementById('admin-password-input').value = '';
     generateCaptcha();
     return;
   }
 
+  _adminFailedAttempts = 0;
+  setRuntimeAdminCredentials(u, p);
   sessionStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, 'true');
   sessionStorage.setItem(STORAGE_KEYS.ADMIN_TOKEN_TS, String(Date.now()));
-  sessionStorage.setItem(STORAGE_KEYS.ADMIN_AUTH_PAIR, JSON.stringify({ u, p }));
+  document.getElementById('admin-password-input').value = '';
   await syncAllFromSupabase();
   closeAdminLoginModal();
   enterAdminDashboard(true);
@@ -115,7 +155,7 @@ function enterAdminDashboard(notify = true) {
 function adminLogout() {
   sessionStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
   sessionStorage.removeItem(STORAGE_KEYS.ADMIN_TOKEN_TS);
-  sessionStorage.removeItem(STORAGE_KEYS.ADMIN_AUTH_PAIR);
+  clearRuntimeAdminCredentials();
   document.getElementById('admin-view').classList.add('hidden');
   document.getElementById('storefront-view').classList.remove('hidden');
   document.getElementById('mobile-cart-bar').classList.remove('hidden');
@@ -166,9 +206,9 @@ function renderAdminDinoSettings() {
   const linesEl = document.getElementById('admin-dino-lines-list');
   if (!bEl) return;
 
-  bEl.value = dc.bodyColor || DEFAULT_DINO_CONFIG.bodyColor;
-  bellyEl.value = dc.bellyColor || DEFAULT_DINO_CONFIG.bellyColor;
-  spineEl.value = dc.spineColor || DEFAULT_DINO_CONFIG.spineColor;
+  bEl.value = sanitizeHexColor(dc.bodyColor, DEFAULT_DINO_CONFIG.bodyColor);
+  bellyEl.value = sanitizeHexColor(dc.bellyColor, DEFAULT_DINO_CONFIG.bellyColor);
+  spineEl.value = sanitizeHexColor(dc.spineColor, DEFAULT_DINO_CONFIG.spineColor);
   pinToggle.checked = !!dc.pinnedEnabled;
   pinInput.value = dc.pinnedMessage || '';
 
@@ -184,11 +224,11 @@ function renderAdminDinoSettings() {
 
 async function saveAdminDinoAppearanceAndPin(e) {
   e.preventDefault();
-  AppState.dinoConfig.bodyColor = document.getElementById('admin-dino-body-color').value;
-  AppState.dinoConfig.bellyColor = document.getElementById('admin-dino-belly-color').value;
-  AppState.dinoConfig.spineColor = document.getElementById('admin-dino-spine-color').value;
+  AppState.dinoConfig.bodyColor = sanitizeHexColor(document.getElementById('admin-dino-body-color').value, DEFAULT_DINO_CONFIG.bodyColor);
+  AppState.dinoConfig.bellyColor = sanitizeHexColor(document.getElementById('admin-dino-belly-color').value, DEFAULT_DINO_CONFIG.bellyColor);
+  AppState.dinoConfig.spineColor = sanitizeHexColor(document.getElementById('admin-dino-spine-color').value, DEFAULT_DINO_CONFIG.spineColor);
   AppState.dinoConfig.pinnedEnabled = document.getElementById('admin-dino-pinned-toggle').checked;
-  AppState.dinoConfig.pinnedMessage = document.getElementById('admin-dino-pinned-input').value.trim();
+  AppState.dinoConfig.pinnedMessage = clampText(document.getElementById('admin-dino-pinned-input').value, 150);
   await dbSaveConfig('dino_config', AppState.dinoConfig);
   renderChibiDinoMascot();
   showToast('Q版小恐龍顏色與置頂台詞已儲存並同步雲端！', 'success');
@@ -197,7 +237,7 @@ async function saveAdminDinoAppearanceAndPin(e) {
 async function addAdminDinoLine(e) {
   e.preventDefault();
   const inp = document.getElementById('new-dino-line-input');
-  const val = (inp && inp.value.trim()) || '';
+  const val = clampText(inp && inp.value, 150);
   if (!val) return;
   AppState.dinoConfig.lines.unshift(val);
   inp.value = '';
@@ -208,7 +248,7 @@ async function addAdminDinoLine(e) {
 }
 
 async function updateAdminDinoLine(idx, val) {
-  const t = (val || '').trim();
+  const t = clampText(val, 150);
   if (!t || !AppState.dinoConfig.lines[idx]) return;
   AppState.dinoConfig.lines[idx] = t;
   await dbSaveConfig('dino_config', AppState.dinoConfig);
@@ -257,7 +297,7 @@ async function toggleFortunePinnedState() {
 
 async function saveFortunePinnedMessage() {
   const input = document.getElementById('fortune-pinned-input');
-  const msg = (input && input.value.trim()) || '';
+  const msg = clampText(input && input.value, 150);
   AppState.fortuneConfig.pinnedMessage = msg;
   if (msg) {
     AppState.fortuneConfig.pinnedEnabled = true;
@@ -281,7 +321,7 @@ function generateRandomFortuneWordsIntoInput() {
 async function addNewFortuneLine(e) {
   e.preventDefault();
   const input = document.getElementById('new-fortune-line-input');
-  const val = (input && input.value.trim()) || '';
+  const val = clampText(input && input.value, 150);
   if (!val) return;
   if (!Array.isArray(AppState.fortuneConfig.lines)) AppState.fortuneConfig.lines = [];
   AppState.fortuneConfig.lines.unshift(val);
@@ -292,7 +332,7 @@ async function addNewFortuneLine(e) {
 }
 
 async function updateFortuneLine(idx, val) {
-  const trimmed = (val || '').trim();
+  const trimmed = clampText(val, 150);
   if (!trimmed || !AppState.fortuneConfig.lines[idx]) return;
   AppState.fortuneConfig.lines[idx] = trimmed;
   await persistFortuneConfig();
@@ -374,6 +414,15 @@ function getFilteredAdminOrders() {
   });
 }
 
+function sanitizeCsvCell(val) {
+  let str = String(val ?? '');
+  // 防止 Excel/CSV 公式注入 (=, +, -, @, \t, \r)
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
 function exportFilteredOrdersCSV() {
   const list = getFilteredAdminOrders();
   if (!list.length) {
@@ -402,7 +451,7 @@ function exportFilteredOrdersCSV() {
     o.note
   ]);
   const csvContent = '\uFEFF' + [headers, ...rows]
-    .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    .map(r => r.map(sanitizeCsvCell).join(','))
     .join('\n');
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -600,7 +649,7 @@ async function confirmAdminRmaRefund(rmaNo) {
   if (!rma) return;
   const input = document.getElementById(`rma-trade-no-${rmaNo}`);
   rma.refundStatus = '已退款';
-  rma.refundTradeNo = (input && input.value.trim()) || ('REF-' + Date.now().toString().slice(-6));
+  rma.refundTradeNo = clampText(input && input.value, 40) || ('REF-' + Date.now().toString().slice(-6));
   await adminCallRpc('UPDATE_RMA', { rma_no: rma.rmaNo, logistics_status: rma.logisticsStatus, refund_status: rma.refundStatus, refund_trade_no: rma.refundTradeNo });
   if (db) await syncAllFromSupabase();
   renderAdminRmaPanel();
@@ -680,25 +729,31 @@ function openProductEditorModal(prodId) {
   m.classList.remove('hidden');
 }
 function closeProductEditorModal() { document.getElementById('product-editor-modal').classList.add('hidden'); }
-function updateProductImgPreviewFromUrl(u) { AppState.editingProductImg = u.trim(); }
+function updateProductImgPreviewFromUrl(u) { AppState.editingProductImg = sanitizeImageUrl(u); }
 async function saveProductForm(e) {
   e.preventDefault();
   const id = document.getElementById('edit-prod-id').value;
+  const rawImg = document.getElementById('edit-prod-img-url').value.trim();
+  const safeImg = sanitizeImageUrl(rawImg);
+  if (rawImg && !safeImg) {
+    showToast('圖片網址僅支援 http:// 或 https:// 安全協定', 'warning');
+    return;
+  }
   const data = {
     brand: document.getElementById('edit-prod-brand').value,
-    name: document.getElementById('edit-prod-name').value.trim(),
+    name: clampText(document.getElementById('edit-prod-name').value, 100),
     category: document.getElementById('edit-prod-category').value,
-    volumeCc: parseInt(document.getElementById('edit-prod-cc').value, 10) || 600,
-    bottlesPerBox: parseInt(document.getElementById('edit-prod-bottles').value, 10) || 24,
-    spec: document.getElementById('edit-prod-spec').value.trim(),
+    volumeCc: Math.max(1, parseInt(document.getElementById('edit-prod-cc').value, 10) || 600),
+    bottlesPerBox: Math.max(1, parseInt(document.getElementById('edit-prod-bottles').value, 10) || 24),
+    spec: clampText(document.getElementById('edit-prod-spec').value, 80),
     price: Math.max(1, parseInt(document.getElementById('edit-prod-price').value, 10) || 220),
     stock: Math.max(0, parseInt(document.getElementById('edit-prod-stock').value, 10) || 0),
-    waterSource: document.getElementById('edit-prod-source').value.trim(),
-    waterInfo: document.getElementById('edit-prod-waterinfo').value.trim(),
-    desc: document.getElementById('edit-prod-desc').value.trim(),
-    tags: document.getElementById('edit-prod-tags').value.split(/[,，]/).map(t => t.trim()).filter(Boolean),
+    waterSource: clampText(document.getElementById('edit-prod-source').value, 120),
+    waterInfo: clampText(document.getElementById('edit-prod-waterinfo').value, 120),
+    desc: clampText(document.getElementById('edit-prod-desc').value, 500),
+    tags: document.getElementById('edit-prod-tags').value.split(/[,，]/).map(t => clampText(t, 30)).filter(Boolean).slice(0, 10),
     active: document.getElementById('edit-prod-active').checked,
-    imageUrl: AppState.editingProductImg
+    imageUrl: safeImg
   };
   let target;
   if (id) {
@@ -736,7 +791,7 @@ function renderAdminWheelForm() {
     <div class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 space-y-2">
       <div class="flex items-center justify-between">
         <span class="font-black text-sky-800">第 ${idx + 1} 格</span>
-        <input type="color" id="wheel-slot-color-${idx}" value="${escapeHTML(s.color || '#0284C7')}" class="w-7 h-6 rounded cursor-pointer border-0" />
+        <input type="color" id="wheel-slot-color-${idx}" value="${sanitizeHexColor(s.color, '#0284C7')}" class="w-7 h-6 rounded cursor-pointer border-0" />
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-0.5">轉盤顯示文字</label>
@@ -755,8 +810,8 @@ async function saveAdminWheelForm(e) {
   const slots = [];
   for (let i = 0; i < 6; i++) {
     const fold = Math.min(9.9, Math.max(0.5, parseFloat(document.getElementById(`wheel-slot-fold-${i}`).value) || 9.0));
-    const label = document.getElementById(`wheel-slot-label-${i}`).value.trim() || `${fold} 折`;
-    const color = document.getElementById(`wheel-slot-color-${i}`).value || '#0284C7';
+    const label = clampText(document.getElementById(`wheel-slot-label-${i}`).value, 20) || `${fold} 折`;
+    const color = sanitizeHexColor(document.getElementById(`wheel-slot-color-${i}`).value, '#0284C7');
     slots.push({ label, discountFold: fold, color });
   }
   AppState.wheelConfig = {
@@ -776,7 +831,7 @@ async function savePromoRulesForm(e) {
     discountEnabled: document.getElementById('promo-discount-enabled').checked,
     discountMinBoxes: Math.max(1, parseInt(document.getElementById('promo-discount-boxes').value, 10) || 10),
     discountPercent: Math.min(99, Math.max(10, parseInt(document.getElementById('promo-discount-percent').value, 10) || 90)),
-    customBannerText: document.getElementById('promo-custom-banner').value.trim()
+    customBannerText: clampText(document.getElementById('promo-custom-banner').value, 150)
   };
   await dbSaveConfig('promo_rules', AppState.promoRules);
   applyShopAndPromoUI();
@@ -809,7 +864,7 @@ function renderAdminSupportPanel() {
 }
 async function submitAdminSupportReply(id) {
   const t = AppState.supportTickets.find(x => x.id === id);
-  const v = document.getElementById(`reply-input-${id}`).value.trim();
+  const v = clampText(document.getElementById(`reply-input-${id}`).value, 500);
   if (!t || !v) return;
   t.adminReply = v;
   t.replyTime = new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
@@ -884,12 +939,12 @@ function renderAdminSettingsForm() {
 async function saveShopSettingsForm(e) {
   e.preventDefault();
   AppState.shopSettings = {
-    shopName: document.getElementById('set-shop-name').value.trim() || '動感的美',
-    shopPhone: document.getElementById('set-shop-phone').value.trim(),
-    shopHours: document.getElementById('set-shop-hours').value.trim(),
-    bankInfo: document.getElementById('set-shop-bank').value.trim(),
+    shopName: clampText(document.getElementById('set-shop-name').value, 50) || '動感的美',
+    shopPhone: clampText(document.getElementById('set-shop-phone').value, 30),
+    shopHours: clampText(document.getElementById('set-shop-hours').value, 60),
+    bankInfo: clampText(document.getElementById('set-shop-bank').value, 120),
     paused: document.getElementById('set-paused-toggle').checked,
-    pausedText: document.getElementById('set-paused-text').value.trim()
+    pausedText: clampText(document.getElementById('set-paused-text').value, 150)
   };
   await dbSaveConfig('shop_settings', AppState.shopSettings);
   applyShopAndPromoUI();

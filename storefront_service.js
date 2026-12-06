@@ -1,5 +1,5 @@
 // =========================================================================
-// storefront_service.js - 前台目錄、購物車、下單、退貨、整站多語系與喝水籤詩 (v2.2)
+// storefront_service.js - 前台目錄、購物車、下單、退貨、整站多語系與喝水籤詩 (v2.3 資安強化版)
 // =========================================================================
 const CATEGORY_META = [
   { id: 'ALL', label: '全部品項', icon: 'ph-squares-four' },
@@ -393,7 +393,6 @@ function calculateOrderTotals(itemsArray) {
     }
   }
 
-  // 若同時符合滿箱批發與輪盤折扣，自動為客戶擇優取折扣金額較高者
   let discount = bulkDiscount;
   let appliedDiscountSource = bulkDiscount > 0 ? 'bulk' : 'none';
   if (wheelDiscount > 0 && wheelDiscount >= bulkDiscount) {
@@ -426,8 +425,9 @@ function getDefaultWaterSVG(category = 'pure', volumeCc = 600, size = 84) {
 }
 
 function renderProductMedia(prod, size = 84) {
-  if (prod.imageUrl && prod.imageUrl.trim() !== '') {
-    return `<img src="${escapeHTML(prod.imageUrl)}" alt="${escapeHTML(prod.name)}" loading="lazy" class="w-full h-full object-cover" />`;
+  const safeImg = sanitizeImageUrl(prod.imageUrl);
+  if (safeImg) {
+    return `<img src="${escapeHTML(safeImg)}" alt="${escapeHTML(prod.name)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />`;
   }
   return getDefaultWaterSVG(prod.category, prod.volumeCc || 600, size);
 }
@@ -749,7 +749,6 @@ function drawDailyWaterFortune() {
 function renderCurrentFortuneModal() {
   const f = AppState.currentFortune;
   if (!f) return;
-  const pack = getLangPack();
   document.getElementById('fortune-time-greeting').textContent = f.greeting;
   document.getElementById('fortune-luck-level').textContent = f.luckLevel;
   const badgeEl = document.getElementById('fortune-pinned-badge');
@@ -835,10 +834,10 @@ async function handleOrderSubmit(e) {
     return;
   }
 
-  const customerName = document.getElementById('cust-name').value.trim();
-  const customerPhone = document.getElementById('cust-phone').value.trim();
+  const customerName = clampText(document.getElementById('cust-name').value, 80);
+  const customerPhone = clampText(document.getElementById('cust-phone').value, 25);
   const deliveryArea = document.getElementById('cust-area').value;
-  const address = document.getElementById('cust-address').value.trim();
+  const address = clampText(document.getElementById('cust-address').value, 180);
 
   if (!customerName || !customerPhone || !address) {
     showToast('請完整填寫訂購人、聯絡手機與詳細送貨地址！', 'warning');
@@ -851,7 +850,7 @@ async function handleOrderSubmit(e) {
   const elevator = document.getElementById('cust-elevator').value;
   const timeSlot = document.getElementById('cust-timeslot').value;
   const payment = document.getElementById('cust-payment').value;
-  const note = document.getElementById('cust-note').value.trim();
+  const note = clampText(document.getElementById('cust-note').value, 160);
 
   const totals = calculateOrderTotals(items);
   const now = new Date();
@@ -981,7 +980,7 @@ function closeCustomerLookupModal() {
 }
 
 async function searchCustomerOrders() {
-  const raw = document.getElementById('customer-lookup-input').value.trim();
+  const raw = clampText(document.getElementById('customer-lookup-input').value, 40);
   const container = document.getElementById('customer-lookup-results');
   if (!raw) {
     container.innerHTML = `<p class="text-center py-4 text-xs text-rose-600 font-bold">請輸入完整手機號碼或訂單編號</p>`;
@@ -1148,7 +1147,7 @@ async function submitCustomerRmaRequest(e) {
   if (boxes <= 0) { showToast('請選擇至少 1 箱欲退貨的商品', 'warning'); return; }
 
   const refundMethod = document.getElementById('rma-refund-method').value;
-  const refundAccount = document.getElementById('rma-refund-account').value.trim();
+  const refundAccount = clampText(document.getElementById('rma-refund-account').value, 80);
   if (refundMethod === '銀行轉帳匯退' && !refundAccount) {
     showToast('請填寫退款銀行代碼與帳號', 'warning');
     return;
@@ -1175,7 +1174,7 @@ async function submitCustomerRmaRequest(e) {
     refundTradeNo: '',
     pickupDriver: '',
     restocked: false,
-    note: document.getElementById('rma-note').value.trim(),
+    note: clampText(document.getElementById('rma-note').value, 200),
     createdAt: now.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })
   };
 
@@ -1210,17 +1209,24 @@ function renderReviewList(prod) {
   const list = prod.reviews || [];
   document.getElementById('review-list-container').innerHTML = list.length === 0
     ? `<p class="text-center py-6 text-slate-400 font-bold">尚無評論，歡迎搶先留言！</p>`
-    : list.map(r => `<div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1"><div class="flex justify-between font-black"><span>${escapeHTML(r.author)}</span><span class="text-amber-600">${'⭐'.repeat(r.rating)}</span></div><p class="text-slate-700">${escapeHTML(r.comment)}</p></div>`).join('');
+    : list.map(r => {
+        const stars = Math.min(5, Math.max(1, parseInt(r.rating, 10) || 5));
+        return `<div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1"><div class="flex justify-between font-black"><span>${escapeHTML(r.author)}</span><span class="text-amber-600">${'⭐'.repeat(stars)}</span></div><p class="text-slate-700">${escapeHTML(r.comment)}</p></div>`;
+      }).join('');
 }
 async function submitProductReview(e) {
   e.preventDefault();
   const prod = AppState.products.find(p => p.id === AppState.activeReviewProductId);
   if (!prod) return;
+  const author = clampText(document.getElementById('rev-author').value, 40);
+  const comment = clampText(document.getElementById('rev-comment').value, 250);
+  const rating = Math.min(5, Math.max(1, parseInt(document.getElementById('rev-rating').value, 10) || 5));
+  if (!author || !comment) return;
   if (!prod.reviews) prod.reviews = [];
   prod.reviews.unshift({
-    author: document.getElementById('rev-author').value.trim(),
-    rating: parseInt(document.getElementById('rev-rating').value, 10) || 5,
-    comment: document.getElementById('rev-comment').value.trim(),
+    author,
+    rating,
+    comment,
     date: new Date().toISOString().split('T')[0]
   });
   await dbUpsertProduct(prod);
@@ -1241,7 +1247,7 @@ function openSupportModal() {
 function closeSupportModal() { document.getElementById('support-modal').classList.add('hidden'); }
 async function renderSupportChatHistory() {
   const c = document.getElementById('support-chat-history');
-  const rawPhone = document.getElementById('sup-cust-phone').value.trim();
+  const rawPhone = clampText(document.getElementById('sup-cust-phone').value, 25);
   const pf = rawPhone.replace(/[-\s]/g, '');
   if (db && pf.length >= 8) {
     const { data: supData, error: supErr } = await db.rpc('get_customer_support_tickets', { p_phone: rawPhone });
@@ -1269,10 +1275,10 @@ async function renderSupportChatHistory() {
 }
 async function sendCustomerSupportMessage(e) {
   e.preventDefault();
-  const name = document.getElementById('sup-cust-name').value.trim();
-  const phone = document.getElementById('sup-cust-phone').value.trim();
-  const msg = document.getElementById('sup-msg-input').value.trim();
-  if (!msg) return;
+  const name = clampText(document.getElementById('sup-cust-name').value, 50);
+  const phone = clampText(document.getElementById('sup-cust-phone').value, 25);
+  const msg = clampText(document.getElementById('sup-msg-input').value, 500);
+  if (!name || !phone || !msg) return;
   const ticket = { id: 'SUP-' + Date.now(), clientKey: '', customerName: name, phone, message: msg, time: new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }), adminReply: '', replyTime: '' };
   AppState.supportTickets.push(ticket);
   await dbUpsertSupportTicket(ticket);
@@ -1406,8 +1412,7 @@ function clearReceiptCard() {
   showToast('已清除訂購單憑證顯示', 'info');
 }
 
-
-// --- 6 格幸運折扣輪盤（後台可自訂折數，抽中即時套用購物車） ---
+// --- 6 格幸運折扣輪盤 ---
 function openLuckyWheelModal() {
   if (AppState.wheelConfig && AppState.wheelConfig.enabled === false) {
     showToast('目前輪盤抽獎活動尚未開放喔！', 'info');
@@ -1443,7 +1448,6 @@ function drawLuckyWheelCanvas() {
   ctx.clearRect(0, 0, size, size);
 
   slots.forEach((slot, i) => {
-    // 讓第 0 格中心對齊正上方 (-90度)
     const startAngle = -Math.PI / 2 - sliceAngle / 2 + i * sliceAngle;
     const endAngle = startAngle + sliceAngle;
 
@@ -1451,13 +1455,12 @@ function drawLuckyWheelCanvas() {
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, radius, startAngle, endAngle);
     ctx.closePath();
-    ctx.fillStyle = slot.color || ['#F43F5E', '#0284C7', '#0D9488', '#D97706', '#7C3AED', '#E11D48'][i % 6];
+    ctx.fillStyle = sanitizeHexColor(slot.color, ['#F43F5E', '#0284C7', '#0D9488', '#D97706', '#7C3AED', '#E11D48'][i % 6]);
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#FFFFFF';
     ctx.stroke();
 
-    // 繪製文字
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(startAngle + sliceAngle / 2);
@@ -1468,7 +1471,6 @@ function drawLuckyWheelCanvas() {
     ctx.restore();
   });
 
-  // 外框圓環
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
   ctx.lineWidth = 6;
@@ -1489,7 +1491,6 @@ function spinLuckyWheel() {
     spinBtn.classList.add('opacity-60');
   }
 
-  // 計算旋轉角度：轉 6 圈 (2160度) 再加上將第 winIdx 格轉到正上方指針的角度
   const targetMod = (360 - winIdx * 60) % 360;
   const currentMod = AppState.wheelRotationDeg % 360;
   const delta = (targetMod - currentMod + 360) % 360;
@@ -1539,70 +1540,47 @@ function clearActiveWheelDiscount() {
   showToast('已取消輪盤折扣券', 'info');
 }
 
-
-// --- Q版小恐龍看板店長（可即時調整身體/肚皮/背鰭顏色與台詞） ---
+// --- Q版小恐龍看板店長 ---
 function getChibiDinoSVG(bodyColor = '#34D399', bellyColor = '#FEF08A', spineColor = '#0284C7') {
+  const bCol = sanitizeHexColor(bodyColor, '#34D399');
+  const belCol = sanitizeHexColor(bellyColor, '#FEF08A');
+  const spCol = sanitizeHexColor(spineColor, '#0284C7');
   return `<svg width="166" height="166" viewBox="0 0 220 220" fill="none" role="img" aria-label="Q版小恐龍店長">
-    <!-- 背景水波光暈 -->
     <circle cx="110" cy="115" r="84" fill="#E0F2FE" />
     <circle cx="110" cy="115" r="70" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="6 6"/>
-
-    <!-- 尾巴 -->
-    <path d="M56 142 C28 136, 22 114, 34 106 C42 120, 52 125, 66 126 Z" fill="${bodyColor}" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
-    <!-- 尾巴小背鰭 -->
-    <polygon points="36,114 27,104 42,107" fill="${spineColor}" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/>
-    <polygon points="48,122 41,110 55,115" fill="${spineColor}" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/>
-
-    <!-- 頭頂與背部恐龍背鰭 -->
-    <polygon points="94,42 104,24 114,42" fill="${spineColor}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
-    <polygon points="76,54 78,36 92,46" fill="${spineColor}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
-    <polygon points="64,76 54,64 70,66" fill="${spineColor}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
-    <polygon points="60,100 46,94 62,88" fill="${spineColor}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
-
-    <!-- 小恐龍雙腳 -->
-    <rect x="78" y="164" width="22" height="24" rx="10" fill="${bodyColor}" stroke="#1E293B" stroke-width="3"/>
-    <rect x="122" y="164" width="22" height="24" rx="10" fill="${bodyColor}" stroke="#1E293B" stroke-width="3"/>
-    <!-- 小爪子 -->
+    <path d="M56 142 C28 136, 22 114, 34 106 C42 120, 52 125, 66 126 Z" fill="${bCol}" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="36,114 27,104 42,107" fill="${spCol}" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="48,122 41,110 55,115" fill="${spCol}" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="94,42 104,24 114,42" fill="${spCol}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="76,54 78,36 92,46" fill="${spCol}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="64,76 54,64 70,66" fill="${spCol}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="60,100 46,94 62,88" fill="${spCol}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="78" y="164" width="22" height="24" rx="10" fill="${bCol}" stroke="#1E293B" stroke-width="3"/>
+    <rect x="122" y="164" width="22" height="24" rx="10" fill="${bCol}" stroke="#1E293B" stroke-width="3"/>
     <circle cx="83" cy="186" r="2.5" fill="#FFFFFF"/>
     <circle cx="91" cy="186" r="2.5" fill="#FFFFFF"/>
     <circle cx="127" cy="186" r="2.5" fill="#FFFFFF"/>
     <circle cx="135" cy="186" r="2.5" fill="#FFFFFF"/>
-
-    <!-- 圓滾滾身體 -->
-    <path d="M64 112 C64 86, 156 86, 156 112 C162 148, 148 174, 110 174 C72 174, 58 148, 64 112 Z" fill="${bodyColor}" stroke="#1E293B" stroke-width="3"/>
-
-    <!-- 肚皮色塊 -->
-    <ellipse cx="114" cy="142" rx="30" ry="26" fill="${bellyColor}" stroke="#1E293B" stroke-width="2.5"/>
+    <path d="M64 112 C64 86, 156 86, 156 112 C162 148, 148 174, 110 174 C72 174, 58 148, 64 112 Z" fill="${bCol}" stroke="#1E293B" stroke-width="3"/>
+    <ellipse cx="114" cy="142" rx="30" ry="26" fill="${belCol}" stroke="#1E293B" stroke-width="2.5"/>
     <path d="M96 132 Q114 136 132 132" stroke="#1E293B" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
     <path d="M94 145 Q114 149 134 145" stroke="#1E293B" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
-
-    <!-- Q版大頭 -->
-    <path d="M62 82 C62 44, 162 44, 162 82 C162 112, 142 122, 112 122 C82 122, 62 112, 62 82 Z" fill="${bodyColor}" stroke="#1E293B" stroke-width="3"/>
-
-    <!-- 頭頂小水滴裝飾 -->
+    <path d="M62 82 C62 44, 162 44, 162 82 C162 112, 142 122, 112 122 C82 122, 62 112, 62 82 Z" fill="${bCol}" stroke="#1E293B" stroke-width="3"/>
     <path d="M126 30 C126 30, 134 40, 134 45 A8 8 0 1 1 118 45 C118 40, 126 30, 126 30 Z" fill="#38BDF8" stroke="#1E293B" stroke-width="2.2"/>
-
-    <!-- 大眼睛 -->
     <ellipse cx="94" cy="82" rx="9" ry="10.5" fill="#0F172A"/>
     <circle cx="91" cy="78" r="3.5" fill="#FFFFFF"/>
     <circle cx="96" cy="85" r="1.5" fill="#FFFFFF"/>
-
     <ellipse cx="136" cy="82" rx="9" ry="10.5" fill="#0F172A"/>
     <circle cx="133" cy="78" r="3.5" fill="#FFFFFF"/>
     <circle cx="138" cy="85" r="1.5" fill="#FFFFFF"/>
-
-    <!-- 腮紅與微笑小嘴 -->
     <ellipse cx="80" cy="94" rx="6.5" ry="3.8" fill="#FDA4AF" opacity="0.85"/>
     <ellipse cx="148" cy="94" rx="6.5" ry="3.8" fill="#FDA4AF" opacity="0.85"/>
     <path d="M107 96 Q115 104 123 96" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-    <!-- 小虎牙 -->
     <polygon points="109,97 112,102 115,97" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5" stroke-linejoin="round"/>
-
-    <!-- 短短小手與手中迷你礦泉水瓶 -->
-    <ellipse cx="74" cy="128" rx="11" ry="8" transform="rotate(-20 74 128)" fill="${bodyColor}" stroke="#1E293B" stroke-width="2.8"/>
+    <ellipse cx="74" cy="128" rx="11" ry="8" transform="rotate(-20 74 128)" fill="${bCol}" stroke="#1E293B" stroke-width="2.8"/>
     <rect x="142" y="114" width="15" height="26" rx="4" fill="#38BDF8" stroke="#1E293B" stroke-width="2.5"/>
     <rect x="146" y="109" width="7" height="5" rx="1.5" fill="#F43F5E" stroke="#1E293B" stroke-width="2"/>
-    <ellipse cx="144" cy="130" rx="11" ry="8" transform="rotate(20 144 130)" fill="${bodyColor}" stroke="#1E293B" stroke-width="2.8"/>
+    <ellipse cx="144" cy="130" rx="11" ry="8" transform="rotate(20 144 130)" fill="${bCol}" stroke="#1E293B" stroke-width="2.8"/>
   </svg>`;
 }
 
@@ -1615,9 +1593,9 @@ function renderChibiDinoMascot() {
   const bPicker = document.getElementById('dino-picker-body');
   const bellyPicker = document.getElementById('dino-picker-belly');
   const spinePicker = document.getElementById('dino-picker-spine');
-  if (bPicker) bPicker.value = dc.bodyColor;
-  if (bellyPicker) bellyPicker.value = dc.bellyColor;
-  if (spinePicker) spinePicker.value = dc.spineColor;
+  if (bPicker) bPicker.value = sanitizeHexColor(dc.bodyColor, DEFAULT_DINO_CONFIG.bodyColor);
+  if (bellyPicker) bellyPicker.value = sanitizeHexColor(dc.bellyColor, DEFAULT_DINO_CONFIG.bellyColor);
+  if (spinePicker) spinePicker.value = sanitizeHexColor(dc.spineColor, DEFAULT_DINO_CONFIG.spineColor);
 
   updateDinoMascotSpeech();
 }
@@ -1648,9 +1626,9 @@ function cycleDinoMascotMessage() {
 
 function updateDinoColorLive(part, hexColor) {
   if (!AppState.dinoConfig) AppState.dinoConfig = JSON.parse(JSON.stringify(DEFAULT_DINO_CONFIG));
-  if (part === 'body') AppState.dinoConfig.bodyColor = hexColor;
-  if (part === 'belly') AppState.dinoConfig.bellyColor = hexColor;
-  if (part === 'spine') AppState.dinoConfig.spineColor = hexColor;
+  if (part === 'body') AppState.dinoConfig.bodyColor = sanitizeHexColor(hexColor, DEFAULT_DINO_CONFIG.bodyColor);
+  if (part === 'belly') AppState.dinoConfig.bellyColor = sanitizeHexColor(hexColor, DEFAULT_DINO_CONFIG.bellyColor);
+  if (part === 'spine') AppState.dinoConfig.spineColor = sanitizeHexColor(hexColor, DEFAULT_DINO_CONFIG.spineColor);
   localStorage.setItem(STORAGE_KEYS.DINO_CFG, JSON.stringify(AppState.dinoConfig));
   const holder = document.getElementById('dino-svg-holder');
   if (holder) {
