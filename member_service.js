@@ -1,5 +1,5 @@
 // =========================================================================
-// member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.5 資安強化版)
+// member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.7 資安強化版)
 // =========================================================================
 async function openMemberAuthModal() {
   document.getElementById('member-auth-modal').classList.remove('hidden');
@@ -221,25 +221,55 @@ async function saveMemberProfileSettings(e) {
   showToast('常用配送與企業統編資料已儲存！', 'success');
 }
 
-function lookupAndResetMemberAccount() {
+// v2.7 新增：第一步申請一次性驗證碼 (OTP)
+async function lookupAndResetMemberAccount() {
   const phone = document.getElementById('rec-phone').value.trim();
   const email = document.getElementById('rec-email').value.trim();
   if (!phone || !email) {
     showToast('請完整輸入註冊手機與電子信箱', 'warning');
     return;
   }
+  if (!db) {
+    showToast('目前無法連線至雲端資料庫', 'warning');
+    return;
+  }
+
+  const { data, error } = await db.rpc('request_password_reset_otp', {
+    p_phone: phone,
+    p_email: email
+  });
+
+  if (error || !data || !data.ok) {
+    const reason = data && data.reason;
+    if (reason === 'RATE_LIMITED') {
+      showToast('驗證碼請求過於頻繁，請於 60 秒後再試', 'warning');
+    } else {
+      showToast('身分核對失敗，請確認註冊手機與電子信箱是否相符', 'warning');
+    }
+    return;
+  }
+
   const box = document.getElementById('recover-result-box');
-  document.getElementById('recover-found-info').textContent = '請輸入新密碼並點擊「重設密碼」進行雲端身分核對';
+  document.getElementById('recover-found-info').textContent =
+    `✅ 身分核對通過！一次性驗證碼：【 ${data.otp} 】（${data.expiresInMinutes} 分鐘內有效，請輸入驗證碼與新密碼）`;
   box.classList.remove('hidden');
+  showToast('已核發一次性密碼重設驗證碼！', 'success');
 }
 
+// v2.7 新增：第二步核對 OTP 並重設密碼
 async function confirmMemberPasswordReset() {
   const phone = document.getElementById('rec-phone').value.trim();
   const email = document.getElementById('rec-email').value.trim();
+  const otpEl = document.getElementById('rec-otp-code');
+  const otp = otpEl ? otpEl.value.trim() : '';
   const np = document.getElementById('rec-new-pwd').value;
 
   if (!phone || !email) {
     showToast('請先填寫註冊手機與電子信箱', 'warning');
+    return;
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    showToast('請輸入 6 碼數字一次性驗證碼', 'warning');
     return;
   }
   if (!np || np.length < 6) {
@@ -251,19 +281,21 @@ async function confirmMemberPasswordReset() {
     return;
   }
 
-  const { data, error } = await db.rpc('reset_member_password_secure', {
+  const { data, error } = await db.rpc('verify_and_reset_member_password', {
     p_phone: phone,
     p_email: email,
+    p_otp: otp,
     p_new_password: np
   });
 
   if (error || !data || !data.ok) {
     const reason = data && data.reason;
-    showToast(reason === 'NOT_FOUND' ? '查無符合的手機與信箱資料' : '密碼重設失敗，請確認輸入資料', 'warning');
+    showToast(reason === 'OTP_MISMATCH_OR_EXPIRED' ? '驗證碼錯誤或已逾期，請重新申請' : '密碼重設失敗，請確認輸入資料', 'warning');
     return;
   }
 
   document.getElementById('recover-found-info').textContent = `🎉 帳號【 ${data.username} 】密碼已成功重設！請使用新密碼登入`;
+  if (otpEl) otpEl.value = '';
   document.getElementById('rec-new-pwd').value = '';
   showToast('會員密碼已更新並同步雲端', 'success');
 }

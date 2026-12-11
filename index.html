@@ -1025,9 +1025,10 @@
           <button type="button" onclick="lookupAndResetMemberAccount()" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-900 font-black">查詢帳號密碼 / 重設</button>
           <div id="recover-result-box" class="hidden bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 space-y-2">
             <p id="recover-found-info" class="font-black text-sky-700"></p>
-            <div class="flex gap-2">
-              <input type="password" id="rec-new-pwd" minlength="6" autocomplete="new-password" placeholder="輸入新密碼" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 font-bold bg-white" />
-              <button type="button" onclick="confirmMemberPasswordReset()" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">重設密碼</button>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="rec-otp-code" maxlength="6" pattern="\d{6}" autocomplete="one-time-code" placeholder="6 碼驗證碼" class="px-3 py-1.5 rounded-xl border border-sky-300 font-mono font-black bg-white" />
+              <input type="password" id="rec-new-pwd" minlength="6" autocomplete="new-password" placeholder="輸入新密碼 (≥6碼)" class="px-3 py-1.5 rounded-xl border border-slate-300 font-bold bg-white" />
+              <button type="button" onclick="confirmMemberPasswordReset()" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">驗證並重設</button>
             </div>
           </div>
         </div>
@@ -1042,9 +1043,12 @@
         <h4 class="text-lg font-black text-slate-800">查詢我的訂水進度 / 退貨申請</h4>
         <button type="button" onclick="closeCustomerLookupModal()" class="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
       </div>
-      <div class="flex gap-2">
-        <input type="text" id="customer-lookup-input" maxlength="40" placeholder="輸入完整手機或單號 (DG-...)" class="flex-1 px-3.5 py-2 rounded-xl border-2 border-rose-200 text-sm font-bold" />
-        <button type="button" onclick="searchCustomerOrders()" class="px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">查詢</button>
+      <div class="space-y-2">
+        <input type="text" id="customer-lookup-input" maxlength="40" placeholder="輸入完整手機或單號 (DG-...)" class="w-full px-3.5 py-2 rounded-xl border-2 border-rose-200 text-sm font-bold" />
+        <div class="flex gap-2">
+          <input type="tel" id="customer-lookup-verify-phone" maxlength="25" placeholder="若查單號，請填訂購手機或後4碼驗證" class="flex-1 px-3.5 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold" />
+          <button type="button" onclick="searchCustomerOrders()" class="px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm shrink-0">查詢</button>
+        </div>
       </div>
       <div id="customer-lookup-results" class="max-h-72 overflow-y-auto space-y-2.5 pr-1"></div>
     </div>

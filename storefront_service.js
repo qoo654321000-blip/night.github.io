@@ -1132,15 +1132,26 @@ function closeCustomerLookupModal() {
 
 async function searchCustomerOrders() {
   const raw = clampText(document.getElementById('customer-lookup-input').value, 40);
+  const verifyPhoneEl = document.getElementById('customer-lookup-verify-phone');
+  const rawVerify = verifyPhoneEl
+    ? clampText(verifyPhoneEl.value, 25)
+    : (AppState.currentMember ? AppState.currentMember.phone : '');
   const container = document.getElementById('customer-lookup-results');
   if (!raw) {
     container.innerHTML = `<p class="text-center py-4 text-xs text-rose-600 font-bold">請輸入完整手機號碼或訂單編號</p>`;
     return;
   }
+  if (/^dg/i.test(raw.replace(/[-\s]/g, '')) && rawVerify.replace(/[-\s]/g, '').length < 4) {
+    container.innerHTML = `<p class="text-center py-4 text-xs text-rose-600 font-bold">以訂單編號查詢時，請同時輸入訂購手機（至少後 4 碼）以驗證身分</p>`;
+    return;
+  }
   container.innerHTML = `<p class="text-center py-4 text-xs text-sky-700 font-bold">正在比對最新訂單資料...</p>`;
 
   if (db) {
-    const { data: resData, error: resErr } = await db.rpc('lookup_customer_orders', { p_query: raw });
+    const { data: resData, error: resErr } = await db.rpc('lookup_customer_orders', {
+      p_query: raw,
+      p_phone_verify: rawVerify
+    });
     if (!resErr && resData) {
       const fetchedOrders = (resData.orders || []).map(mapOrderFromDB);
       const fetchedRmas = (resData.rmas || []).map(mapRmaFromDB);
@@ -1207,7 +1218,11 @@ async function cancelPendingOrderByCustomer(orderId) {
   if (!confirm(`確定要取消訂單 ${orderId} 嗎？取消後將自動回補庫存。`)) return;
 
   if (db) {
-    const { error } = await db.rpc('customer_update_order_action', { p_order_id: orderId, p_action: 'CANCEL' });
+    const { error } = await db.rpc('customer_update_order_action', {
+      p_order_id: orderId,
+      p_action: 'CANCEL',
+      p_verify_phone: order.customerPhone || ''
+    });
     if (error) {
       showToast('取消訂單失敗：' + error.message, 'warning');
       return;
@@ -1336,7 +1351,11 @@ async function submitCustomerRmaRequest(e) {
   order.rmaStatus = '退貨處理中';
 
   if (db) {
-    await db.rpc('customer_update_order_action', { p_order_id: orderId, p_action: 'REQUEST_RMA' });
+    await db.rpc('customer_update_order_action', {
+      p_order_id: orderId,
+      p_action: 'REQUEST_RMA',
+      p_verify_phone: order.customerPhone || ''
+    });
   }
 
   closeCustomerRmaModal();
@@ -1538,7 +1557,12 @@ async function simulatePayOrder(orderId) {
   if (!order) return;
   const tradeNo = order.tradeNo || ('PAY-' + Date.now().toString().slice(-8));
   if (db) {
-    const { error } = await db.rpc('customer_update_order_action', { p_order_id: orderId, p_action: 'PAY', p_trade_no: tradeNo });
+    const { error } = await db.rpc('customer_update_order_action', {
+      p_order_id: orderId,
+      p_action: 'PAY',
+      p_trade_no: tradeNo,
+      p_verify_phone: order.customerPhone || ''
+    });
     if (error) {
       showToast('付款狀態更新失敗：' + error.message, 'warning');
       return;

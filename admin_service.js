@@ -112,7 +112,12 @@ async function handleAdminLoginSubmit(e) {
   });
 
   if (error) {
-    errText.textContent = '驗證服務異常（請確認已執行 02_admin_auth_rpc.sql）：' + error.message;
+    if ((error.message || '').includes('TOO_MANY_ATTEMPTS')) {
+      _adminLockoutUntil = Date.now() + 5 * 60 * 1000;
+      errText.textContent = '伺服器端偵測到連續登入失敗，已鎖定此帳號 5 分鐘，請稍後再試';
+    } else {
+      errText.textContent = '驗證服務異常（請確認已執行 02_admin_auth_rpc.sql）：' + error.message;
+    }
     errBanner.classList.remove('hidden');
     generateCaptcha();
     return;
