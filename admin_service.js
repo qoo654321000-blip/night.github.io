@@ -1,5 +1,5 @@
 // =========================================================================
-// admin_service.js - 「動感的美」商行管理後台全功能模組 (v2.6 資安強化版)
+// admin_service.js - 「動感的美」商行管理後台全功能模組 (v2.8 安全修復版)
 // =========================================================================
 const ADMIN_SESSION_TTL_MS = 4 * 60 * 60 * 1000;
 const ADMIN_MAX_LOGIN_ATTEMPTS = 5;
@@ -202,7 +202,7 @@ function updateRmaBadgeCount() {
   badge.classList.toggle('hidden', pending === 0);
 }
 
-// --- 喝水籤詩管理（強制置頂＋隨機字詞） ---
+// --- 喝水籤詩管理 ---
 function renderAdminDinoSettings() {
   const dc = AppState.dinoConfig || DEFAULT_DINO_CONFIG;
   const bEl = document.getElementById('admin-dino-body-color');
@@ -502,13 +502,13 @@ function renderAdminOrders() {
           <span class="text-slate-400">${escapeHTML(o.createdAt)}</span>
         </div>
         <div class="flex items-center gap-2">
-          <select onchange="quickUpdateOrderStatus('${safeOrderId}', this.value)" class="px-2.5 py-1 rounded-xl border border-slate-300 font-bold bg-slate-50">
+          <select data-order-id="${safeOrderId}" onchange="quickUpdateOrderStatus(this.dataset.orderId, this.value)" class="px-2.5 py-1 rounded-xl border border-slate-300 font-bold bg-slate-50">
             ${['待確認', '備貨中', '配送中', '已完成', '已取消'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
           </select>
-          <select onchange="quickUpdatePaymentStatus('${safeOrderId}', this.value)" class="px-2.5 py-1 rounded-xl border border-emerald-300 font-bold bg-emerald-50 text-emerald-900">
+          <select data-order-id="${safeOrderId}" onchange="quickUpdatePaymentStatus(this.dataset.orderId, this.value)" class="px-2.5 py-1 rounded-xl border border-emerald-300 font-bold bg-emerald-50 text-emerald-900">
             ${['未付款', '貨到待收', '已付款', '退款處理中', '部分退款', '已全額退款'].map(ps => `<option value="${ps}" ${o.paymentStatus === ps ? 'selected' : ''}>金流:${ps}</option>`).join('')}
           </select>
-          <button type="button" onclick="deleteOrder('${safeOrderId}')" title="刪除訂單" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold"><i class="ph-bold ph-trash"></i></button>
+          <button type="button" data-order-id="${safeOrderId}" onclick="deleteOrder(this.dataset.orderId)" title="刪除訂單" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold"><i class="ph-bold ph-trash"></i></button>
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -534,11 +534,19 @@ function renderAdminOrders() {
 async function quickUpdateOrderStatus(id, st) {
   const o = AppState.orders.find(x => x.orderId === id);
   if (!o) return;
+  const prevStatus = o.status;
+  const prevPay = o.paymentStatus;
   o.status = st;
   if (st === '已完成' && o.paymentStatus === '貨到待收') {
     o.paymentStatus = '已付款';
   }
-  await adminCallRpc('UPDATE_ORDER', { order_id: o.orderId, status: o.status, payment_status: o.paymentStatus, rma_status: o.rmaStatus, refunded_amount: o.refundedAmount });
+  const ok = await adminCallRpc('UPDATE_ORDER', { order_id: o.orderId, status: o.status, payment_status: o.paymentStatus, rma_status: o.rmaStatus, refunded_amount: o.refundedAmount });
+  if (!ok) {
+    o.status = prevStatus;
+    o.paymentStatus = prevPay;
+    renderAdminOrders();
+    return;
+  }
   renderAdminOrders();
   renderDispatchSummary();
   showToast(`訂單 ${id} 已更新為「${st}」`, 'success');
@@ -547,8 +555,14 @@ async function quickUpdateOrderStatus(id, st) {
 async function quickUpdatePaymentStatus(id, ps) {
   const o = AppState.orders.find(x => x.orderId === id);
   if (!o) return;
+  const prevPay = o.paymentStatus;
   o.paymentStatus = ps;
-  await adminCallRpc('UPDATE_ORDER', { order_id: o.orderId, status: o.status, payment_status: o.paymentStatus, rma_status: o.rmaStatus, refunded_amount: o.refundedAmount });
+  const ok = await adminCallRpc('UPDATE_ORDER', { order_id: o.orderId, status: o.status, payment_status: o.paymentStatus, rma_status: o.rmaStatus, refunded_amount: o.refundedAmount });
+  if (!ok) {
+    o.paymentStatus = prevPay;
+    renderAdminOrders();
+    return;
+  }
   renderAdminOrders();
   renderDispatchSummary();
   showToast(`訂單 ${id} 金流狀態已更新為「${ps}」`, 'success');
@@ -556,11 +570,12 @@ async function quickUpdatePaymentStatus(id, ps) {
 
 async function deleteOrder(id) {
   if (!confirm(`⚠️ 確定要永久刪除訂單「${id}」嗎？刪除後將無法復原！`)) return;
-  AppState.orders = AppState.orders.filter(x => x.orderId !== id);
-  await dbDeleteOrder(id);
-  renderAdminOrders();
-  renderDispatchSummary();
-  showToast(`已刪除訂單 ${id}`, 'info');
+  const ok = await dbDeleteOrder(id);
+  if (ok) {
+    renderAdminOrders();
+    renderDispatchSummary();
+    showToast(`已刪除訂單 ${id}`, 'info');
+  }
 }
 
 function renderAdminRmaPanel() {
@@ -612,14 +627,14 @@ function renderAdminRmaPanel() {
             ${!isCanceled ? `
             <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
-                ${r.logisticsStatus === '待派車回收' ? `<button type="button" onclick="updateAdminRmaLogistics('${safeRmaNo}', '回收中')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-black">🚚 一鍵派車回收</button>` : ''}
-                ${['待派車回收', '回收中'].includes(r.logisticsStatus) ? `<button type="button" onclick="updateAdminRmaLogistics('${safeRmaNo}', '已收回驗收')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-black">📦 確認收回驗收 (+補庫存)</button>` : ''}
-                ${r.logisticsStatus !== '已收回驗收' ? `<button type="button" onclick="updateAdminRmaLogistics('${safeRmaNo}', '已取消')" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-700 font-bold">駁回/取消</button>` : ''}
+                ${r.logisticsStatus === '待派車回收' ? `<button type="button" data-rma-no="${safeRmaNo}" onclick="updateAdminRmaLogistics(this.dataset.rmaNo, '回收中')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-black">🚚 一鍵派車回收</button>` : ''}
+                ${['待派車回收', '回收中'].includes(r.logisticsStatus) ? `<button type="button" data-rma-no="${safeRmaNo}" onclick="updateAdminRmaLogistics(this.dataset.rmaNo, '已收回驗收')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-black">📦 確認收回驗收 (+補庫存)</button>` : ''}
+                ${r.logisticsStatus !== '已收回驗收' ? `<button type="button" data-rma-no="${safeRmaNo}" onclick="updateAdminRmaLogistics(this.dataset.rmaNo, '已取消')" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-700 font-bold">駁回/取消</button>` : ''}
               </div>
               <div class="flex items-center gap-1.5">
                 ${r.refundStatus === '待退款' ? `
                   <input type="text" id="rma-trade-no-${safeRmaNo}" placeholder="退刷序號/匯款後5碼" class="w-36 px-2.5 py-1.5 rounded-xl border border-rose-300 bg-white font-mono text-[11px]" />
-                  <button type="button" onclick="confirmAdminRmaRefund('${safeRmaNo}')" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white font-black">💸 確認完成退款</button>
+                  <button type="button" data-rma-no="${safeRmaNo}" onclick="confirmAdminRmaRefund(this.dataset.rmaNo)" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white font-black">💸 確認完成退款</button>
                 ` : isRefunded ? `<span class="text-teal-800 font-black">✅ 已退款 (${escapeHTML(r.refundTradeNo)})</span>` : ''}
               </div>
             </div>` : ''}
@@ -683,8 +698,8 @@ function renderAdminProducts() {
         </div>
       </div>
       <div class="flex gap-2">
-        <button type="button" onclick="openProductEditorModal('${escapeHTML(prod.id)}')" class="flex-1 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs">編輯商品/庫存</button>
-        <button type="button" onclick="toggleProductActive('${escapeHTML(prod.id)}')" class="px-3 py-2 rounded-xl border font-bold text-xs">${prod.active ? '下架' : '上架'}</button>
+        <button type="button" data-prod-id="${escapeHTML(prod.id)}" onclick="openProductEditorModal(this.dataset.prodId)" class="flex-1 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs">編輯商品/庫存</button>
+        <button type="button" data-prod-id="${escapeHTML(prod.id)}" onclick="toggleProductActive(this.dataset.prodId)" class="px-3 py-2 rounded-xl border font-bold text-xs">${prod.active ? '下架' : '上架'}</button>
       </div>
     </div>
   `).join('');
@@ -866,7 +881,7 @@ function renderAdminSupportPanel() {
       <p class="font-bold bg-slate-50 p-2.5 rounded-xl">${escapeHTML(t.message)}</p>
       <div class="flex gap-2">
         <input type="text" id="reply-input-${safeId}" value="${escapeHTML(t.adminReply || '')}" placeholder="輸入商行回覆..." class="flex-1 px-3 py-1.5 rounded-xl border-2 border-teal-200 font-bold" />
-        <button type="button" onclick="submitAdminSupportReply('${safeId}')" class="px-4 py-1.5 rounded-xl bg-teal-600 text-white font-black">回覆</button>
+        <button type="button" data-ticket-id="${safeId}" onclick="submitAdminSupportReply(this.dataset.ticketId)" class="px-4 py-1.5 rounded-xl bg-teal-600 text-white font-black">回覆</button>
       </div>
     </div>
   `;
@@ -908,8 +923,8 @@ function renderAdminMembersPanel() {
             <td class="p-2.5"><div>${escapeHTML(m.phone)}</div><div class="text-[11px] text-slate-500">[${escapeHTML(m.deliveryArea)}] ${escapeHTML(m.address)}</div></td>
             <td class="p-2.5 font-bold text-teal-700">${m.totalBoxesOrdered || 0} 箱</td>
             <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
-              <button type="button" onclick="toggleAdminMemberStatus('${safeUser}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">${m.disabled ? '啟用' : '停用'}</button>
-              <button type="button" onclick="deleteAdminMember('${safeUser}')" title="刪除會員" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold"><i class="ph-bold ph-trash"></i></button>
+              <button type="button" data-username="${safeUser}" onclick="toggleAdminMemberStatus(this.dataset.username)" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">${m.disabled ? '啟用' : '停用'}</button>
+              <button type="button" data-username="${safeUser}" onclick="deleteAdminMember(this.dataset.username)" title="刪除會員" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold"><i class="ph-bold ph-trash"></i></button>
             </td>
           </tr>
         `;
@@ -922,18 +937,25 @@ function renderAdminMembersPanel() {
 async function toggleAdminMemberStatus(username) {
   const m = AppState.members.find(x => x.username === username);
   if (!m) return;
+  const prev = m.disabled;
   m.disabled = !m.disabled;
-  await adminCallRpc('TOGGLE_MEMBER', { username: m.username, disabled: m.disabled });
+  const ok = await adminCallRpc('TOGGLE_MEMBER', { username: m.username, disabled: m.disabled });
+  if (!ok) {
+    m.disabled = prev;
+    renderAdminMembersPanel();
+    return;
+  }
   renderAdminMembersPanel();
   showToast(`會員 ${username} 狀態已更新`, 'info');
 }
 
 async function deleteAdminMember(username) {
   if (!confirm(`⚠️ 確定要永久刪除會員「${username}」嗎？此動作無法復原！`)) return;
-  AppState.members = AppState.members.filter(x => x.username !== username);
-  await dbDeleteMember(username);
-  renderAdminMembersPanel();
-  showToast(`已刪除會員 ${username}`, 'info');
+  const ok = await dbDeleteMember(username);
+  if (ok) {
+    renderAdminMembersPanel();
+    showToast(`已刪除會員 ${username}`, 'info');
+  }
 }
 
 function renderAdminSettingsForm() {

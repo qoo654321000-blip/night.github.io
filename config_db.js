@@ -1,5 +1,5 @@
 // =========================================================================
-// config_db.js - 「動感的美」雲端資料庫、安全驗證與統一選項設定核心層 (v2.3 資安強化版)
+// config_db.js - 「動感的美」雲端資料庫、安全驗證與統一選項設定核心層 (v2.8 安全修復版)
 // =========================================================================
 const SUPABASE_URL = 'https://qjmjfplojnxwxanweohg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_iwHlzBu2EGyAU67HpGye9g_3wlUGVzk';
@@ -101,7 +101,8 @@ const STORAGE_KEYS = {
   FORTUNE: 'donggan_water_fortune_v1',
   DINO_CFG: 'donggan_water_dino_cfg_v1',
   WHEEL_CFG: 'donggan_water_wheel_cfg_v1',
-  WHEEL_WIN: 'donggan_water_wheel_win_v1',
+  WHEEL_WIN: 'donggan_water_wheel_win_v2',
+  WHEEL_SPIN_LOG: 'donggan_water_wheel_spin_log_v1',
   LANG: 'donggan_water_lang_v1',
   ADMIN_SESSION: 'donggan_water_admin_logged_in',
   ADMIN_TOKEN_TS: 'donggan_water_admin_login_ts',
@@ -315,21 +316,11 @@ function showToast(message, type = 'success') {
   }, 3200);
 }
 
-function updateDBStatusBadge(status, text) {
-  const el = document.getElementById('db-status-badge');
-  if (!el) return;
-  if (status === 'connected') {
-    el.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
-  } else if (status === 'error') {
-    el.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700 border border-rose-300';
-  } else {
-    el.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300';
-  }
-  el.textContent = text;
+function updateDBStatusBadge() {
+  // 已隱藏前台資料庫連線狀態徽章
 }
 
 function initSupabaseClient() {
-  // 清除舊版可能殘留的明文帳密儲存鍵
   try { sessionStorage.removeItem('donggan_water_admin_auth_pair'); } catch (e) {}
   if (window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY) {
     db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -703,8 +694,6 @@ function loadLocalFallback() {
         AppState.wheelConfig = { enabled: parsedWc.enabled !== false, slots: parsedWc.slots };
       }
     }
-    const ww = sessionStorage.getItem(STORAGE_KEYS.WHEEL_WIN);
-    if (ww) AppState.activeWheelDiscount = JSON.parse(ww);
   } catch (e) {}
   try {
     const dc = localStorage.getItem(STORAGE_KEYS.DINO_CFG);
@@ -724,18 +713,22 @@ function loadLocalFallback() {
   } catch (e) {}
   const curUser = sessionStorage.getItem(STORAGE_KEYS.CURRENT_MEMBER);
   if (curUser) {
-    AppState.currentMember = AppState.members.find(m => m.username === curUser) || null;
+    AppState.currentMember = AppState.members.find(m => m.username === curUser && !m.disabled) || null;
   }
 }
 
 async function dbUpsertProduct(prod) {
   localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(AppState.products));
-  if (!db) return;
+  if (!db) return true;
   if (getAdminAuthPair()) {
-    await adminCallRpc('UPSERT_PRODUCT', mapProductToDB(prod));
+    return await adminCallRpc('UPSERT_PRODUCT', mapProductToDB(prod));
   } else {
     const { error } = await db.from('products').upsert(mapProductToDB(prod));
-    if (error) showToast('商品同步失敗：' + error.message, 'warning');
+    if (error) {
+      showToast('商品同步失敗：' + error.message, 'warning');
+      return false;
+    }
+    return true;
   }
 }
 
@@ -792,9 +785,13 @@ async function dbUpsertMember(member) {
 }
 
 async function dbDeleteMember(username) {
-  localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(AppState.members));
-  if (!db) return;
-  await adminCallRpc('DELETE_MEMBER', { username });
+  if (!db) return true;
+  const ok = await adminCallRpc('DELETE_MEMBER', { username });
+  if (ok) {
+    AppState.members = AppState.members.filter(x => x.username !== username);
+    localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(AppState.members));
+  }
+  return ok;
 }
 
 async function dbPlaceOrderAtomic(order) {
@@ -824,9 +821,13 @@ async function dbUpsertOrder(order) {
 }
 
 async function dbDeleteOrder(orderId) {
-  localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(AppState.orders));
-  if (!db) return;
-  await adminCallRpc('DELETE_ORDER', { order_id: orderId });
+  if (!db) return true;
+  const ok = await adminCallRpc('DELETE_ORDER', { order_id: orderId });
+  if (ok) {
+    AppState.orders = AppState.orders.filter(x => x.orderId !== orderId);
+    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(AppState.orders));
+  }
+  return ok;
 }
 
 async function dbUpsertRma(rma) {

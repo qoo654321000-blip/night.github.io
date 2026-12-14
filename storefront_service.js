@@ -20,9 +20,12 @@ const SITE_I18N = {
     brandBadge: '台灣製造・箱裝水專賣',
     brandSub: '動感的美・加吉利品牌箱購 • 288cc / 600cc / 1500cc 專車直送 💧',
     navFortune: '今日喝水籤',
-    btnWheel: '🎡 幸運折扣輪盤',
+    btnWheel: '🎡 幸運折扣輪盤 (會員每日1次)',
     dinoHint: 'Q版小恐龍店長・阿水 (點擊切換台詞 / 下方調色)',
-    navMember: '會員登入/註冊',
+    navLoginBtn: '會員登入',
+    navRegisterBtn: '免費註冊',
+    navMemberCenter: '會員中心',
+    navLogoutBtn: '登出',
     navOrders: '查詢訂單 / 退貨',
     heroBadge: '台灣在地製造產銷合一・家庭囤水・企業批發・活動賽事專車直送',
     heroTitle: '好水產地直送！<span class="text-sky-600">動感的美 &amp; 加吉利</span> 箱裝水線上輕鬆訂',
@@ -55,7 +58,7 @@ const SITE_I18N = {
     fieldPayment: '付款方式',
     fieldNote: '統編 / 配送備註',
     btnSubmitOrder: '確認送出訂購單',
-    btnLoginBeforeOrder: '請先登入會員再送出訂購單',
+    btnLoginBeforeOrder: '請先登入會員再進行訂購',
     receiptTitle: '動感的美 • 電子訂購單憑證',
     receiptSub: '訂單已同步寫入 Supabase 雲端資料庫',
     btnCloseReceipt: '✕ 關閉 / 刷新',
@@ -100,9 +103,12 @@ const SITE_I18N = {
     brandBadge: 'Made in TW • Case Water',
     brandSub: 'Donggan Beauty & Jiajili • 288cc / 600cc / 1500cc Direct Delivery 💧',
     navFortune: 'Water Fortune',
-    btnWheel: '🎡 Discount Wheel',
+    btnWheel: '🎡 Discount Wheel (1/Day)',
     dinoHint: 'Chibi Dino Mascot (Tap to chat / Pick colors below)',
-    navMember: 'Member Login',
+    navLoginBtn: 'Login',
+    navRegisterBtn: 'Register',
+    navMemberCenter: 'Member',
+    navLogoutBtn: 'Logout',
     navOrders: 'Orders / RMA',
     heroBadge: 'Taiwan Local Manufacturing • Home, Office & Event Case Delivery',
     heroTitle: 'Fresh Source Delivery! <span class="text-sky-600">Donggan Beauty &amp; Jiajili</span> Case Water',
@@ -182,7 +188,10 @@ const SITE_I18N = {
     navFortune: 'Fortuna del Agua',
     btnWheel: '🎡 Ruleta Descuento',
     dinoHint: 'Mascota Dino Chibi (Toca para hablar / Cambia color)',
-    navMember: 'Acceso Cliente',
+    navLoginBtn: 'Entrar',
+    navRegisterBtn: 'Registro',
+    navMemberCenter: 'Mi Cuenta',
+    navLogoutBtn: 'Salir',
     navOrders: 'Pedidos / RMA',
     heroBadge: 'Fabricación Local • Entrega a Hogar, Oficina y Eventos',
     heroTitle: '¡Agua Directa del Origen! <span class="text-sky-600">Donggan Beauty y Jiajili</span> en Caja',
@@ -262,7 +271,10 @@ const SITE_I18N = {
     navFortune: 'お水おみくじ',
     btnWheel: '🎡 割引ルーレット',
     dinoHint: 'ちび恐竜店長 (タップでおしゃべり / 下で色変更)',
-    navMember: '会員ログイン',
+    navLoginBtn: 'ログイン',
+    navRegisterBtn: '新規登録',
+    navMemberCenter: '会員ページ',
+    navLogoutBtn: 'ログアウト',
     navOrders: '注文・返品照会',
     heroBadge: '国内一貫製造・ご家庭・オフィス・イベント向けケース直送',
     heroTitle: '産地直送の純粋な一杯！<span class="text-sky-600">動感的美 &amp; 加吉利</span> ケース水注文',
@@ -534,7 +546,7 @@ function calculateOrderTotals(itemsArray) {
     : 0;
 
   let wheelDiscount = 0;
-  const win = AppState.activeWheelDiscount;
+  const win = AppState.currentMember ? AppState.activeWheelDiscount : null;
   if (win && totalBoxes > 0) {
     const fold = parseFloat(win.discountFold);
     if (!isNaN(fold) && fold > 0 && fold < 10) {
@@ -681,7 +693,7 @@ function renderProducts() {
           ${soldOut ? `<span class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-600 font-black text-xs">暫時售完</span>` : `
             <div class="flex items-center gap-1.5 bg-sky-50 p-1 rounded-2xl border border-sky-200">
               <button type="button" onclick="updateCartQty('${escapeHTML(prod.id)}', -1)" class="w-8 h-8 rounded-xl bg-white hover:bg-rose-100 text-slate-800 font-black text-base flex items-center justify-center">-</button>
-              <input type="number" min="0" max="${stock}" value="${qty}" onchange="setCartQty('${escapeHTML(prod.id)}', this.value)" class="w-11 text-center bg-transparent font-black text-sm text-slate-800" />
+              <input type="number" min="0" max="${stock}" step="1" value="${qty}" onchange="setCartQty('${escapeHTML(prod.id)}', this.value, this)" class="w-11 text-center bg-transparent font-black text-sm text-slate-800" />
               <button type="button" onclick="updateCartQty('${escapeHTML(prod.id)}', 1)" class="w-8 h-8 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-base flex items-center justify-center">+</button>
             </div>
           `}
@@ -709,10 +721,11 @@ function updateCartQty(prodId, delta) {
   renderCart();
 }
 
-function setCartQty(prodId, rawVal) {
+function setCartQty(prodId, rawVal, inputEl = null) {
   const prod = AppState.products.find(p => p.id === prodId);
   const maxStock = prod && typeof prod.stock === 'number' ? prod.stock : 999;
-  const parsed = Math.min(maxStock, Math.max(0, parseInt(rawVal, 10) || 0));
+  const parsed = Math.min(maxStock, Math.max(0, Math.floor(Number(rawVal)) || 0));
+  if (inputEl) inputEl.value = parsed;
   if (parsed === 0) delete AppState.cart[prodId];
   else AppState.cart[prodId] = parsed;
   renderProducts();
@@ -722,10 +735,6 @@ function setCartQty(prodId, rawVal) {
 function clearCartItems() {
   if (Object.keys(AppState.cart).length === 0) return;
   AppState.cart = {};
-  if (AppState.activeWheelDiscount) {
-    AppState.activeWheelDiscount = null;
-    sessionStorage.removeItem(STORAGE_KEYS.WHEEL_WIN);
-  }
   renderProducts();
   renderCart();
   showToast('已清空購物車商品', 'info');
@@ -741,6 +750,28 @@ function updateUXProgressStep(completed = false) {
   const done3 = completed || (boxes > 0 && hasInfo);
   b2.className = `h-0.5 flex-1 mx-2 ${done3 ? 'bg-teal-500' : 'bg-slate-200'}`;
   s3.className = `flex items-center gap-1.5 ${done3 ? 'text-teal-700' : 'text-slate-400'}`;
+}
+
+function syncCheckoutAuthLockUI() {
+  const isLoggedIn = !!AppState.currentMember;
+  const lockBanner = document.getElementById('checkout-login-lock-banner');
+  const fieldset = document.getElementById('checkout-form-fieldset');
+  const submitBtn = document.getElementById('btn-submit-order');
+  const pack = getLangPack();
+
+  if (lockBanner) lockBanner.classList.toggle('hidden', isLoggedIn);
+  if (fieldset) {
+    fieldset.disabled = !isLoggedIn;
+    fieldset.classList.toggle('opacity-55', !isLoggedIn);
+  }
+  if (submitBtn) {
+    submitBtn.innerHTML = isLoggedIn
+      ? `<i class="ph-fill ph-paper-plane-tilt text-xl"></i> <span>${escapeHTML(pack.btnSubmitOrder)}</span>`
+      : `<i class="ph-fill ph-lock-key text-xl"></i> <span>${escapeHTML(pack.btnLoginBeforeOrder)}</span>`;
+    submitBtn.className = isLoggedIn
+      ? 'w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-base shadow-sm transition flex items-center justify-center gap-2'
+      : 'w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base shadow-sm transition flex items-center justify-center gap-2';
+  }
 }
 
 function renderCart() {
@@ -772,7 +803,7 @@ function renderCart() {
   }
   const wheelBanner = document.getElementById('cart-wheel-badge-bar');
   if (wheelBanner) {
-    if (AppState.activeWheelDiscount) {
+    if (AppState.currentMember && AppState.activeWheelDiscount) {
       wheelBanner.classList.remove('hidden');
       document.getElementById('cart-wheel-badge-text').textContent =
         `🎉 已套用輪盤中獎優惠：【${AppState.activeWheelDiscount.label}】（結帳自動折抵）`;
@@ -785,12 +816,7 @@ function renderCart() {
   document.getElementById('calc-grand-total').textContent = totals.grandTotal.toLocaleString();
   document.getElementById('mobile-bar-summary').textContent = `${totals.totalBoxes} ${pack.boxUnit} • NT$ ${totals.grandTotal.toLocaleString()}`;
 
-  const submitBtn = document.getElementById('btn-submit-order');
-  if (submitBtn) {
-    submitBtn.innerHTML = AppState.currentMember
-      ? `<i class="ph-fill ph-paper-plane-tilt text-xl"></i> <span>${escapeHTML(pack.btnSubmitOrder)}</span>`
-      : `<i class="ph-fill ph-lock-key text-xl"></i> <span>${escapeHTML(pack.btnLoginBeforeOrder)}</span>`;
-  }
+  syncCheckoutAuthLockUI();
 
   const nudgeEl = document.getElementById('cart-nudge-text');
   if (totals.totalBoxes === 0) {
@@ -935,10 +961,21 @@ function copyWaterFortuneCard() {
   }
 }
 
-function openLoginRequiredModal() {
+function openLoginRequiredModal(contextType = 'order') {
   const modal = document.getElementById('login-required-modal');
+  const titleEl = document.getElementById('login-req-title');
+  const descEl = document.getElementById('login-req-desc');
+  if (titleEl && descEl) {
+    if (contextType === 'wheel') {
+      titleEl.textContent = '請先登入會員再抽取折扣輪盤';
+      descEl.textContent = '幸運折扣輪盤為會員專屬禮遇（每位會員每日限抽 1 次），請先登入或免費註冊後再參加抽獎！';
+    } else {
+      titleEl.textContent = '尚未登入會員，無法進行訂購';
+      descEl.textContent = '為保障配送與訂單安全，需先登入或免費註冊「動感的美」會員帳號後才能送出訂購單喔！';
+    }
+  }
   if (modal) modal.classList.remove('hidden');
-  else if (typeof openMemberAuthModal === 'function') openMemberAuthModal();
+  else if (typeof openMemberLoginModal === 'function') openMemberLoginModal();
 }
 
 function closeLoginRequiredModal() {
@@ -948,7 +985,12 @@ function closeLoginRequiredModal() {
 
 function proceedToMemberLoginFromPrompt() {
   closeLoginRequiredModal();
-  if (typeof openMemberAuthModal === 'function') openMemberAuthModal();
+  if (typeof openMemberLoginModal === 'function') openMemberLoginModal();
+}
+
+function proceedToMemberRegisterFromPrompt() {
+  closeLoginRequiredModal();
+  if (typeof openMemberRegisterModal === 'function') openMemberRegisterModal();
 }
 
 function generateUniqueOrderId() {
@@ -967,7 +1009,7 @@ function generateUniqueOrderId() {
 async function handleOrderSubmit(e) {
   e.preventDefault();
   if (!AppState.currentMember) {
-    openLoginRequiredModal();
+    openLoginRequiredModal('order');
     return;
   }
   if (AppState.shopSettings.paused) {
@@ -1011,7 +1053,7 @@ async function handleOrderSubmit(e) {
     orderId,
     createdAt: now.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }),
     status: '待確認',
-    memberUsername: AppState.currentMember ? AppState.currentMember.username : '',
+    memberUsername: AppState.currentMember.username,
     customerName,
     customerPhone,
     deliveryArea,
@@ -1048,12 +1090,10 @@ async function handleOrderSubmit(e) {
 
   AppState.cart = {};
   if (AppState.activeWheelDiscount) {
-    AppState.activeWheelDiscount = null;
-    sessionStorage.removeItem(STORAGE_KEYS.WHEEL_WIN);
+    consumeMemberWheelDiscount();
   }
   renderProducts();
   renderCart();
-  recordGuestRecentOrderId(orderId);
   renderMyOrdersDashboard();
   displayReceipt(newOrder);
   updateUXProgressStep(true);
@@ -1109,6 +1149,10 @@ function downloadReceiptText() {
 }
 
 function fillCustomerDemoData() {
+  if (!AppState.currentMember) {
+    openLoginRequiredModal('order');
+    return;
+  }
   document.getElementById('cust-name').value = '陳志明 / 宏達工程行';
   document.getElementById('cust-phone').value = '0912-345-678';
   document.getElementById('cust-area').value = '大寮區';
@@ -1137,8 +1181,8 @@ async function searchCustomerOrders() {
     ? clampText(verifyPhoneEl.value, 25)
     : (AppState.currentMember ? AppState.currentMember.phone : '');
   const container = document.getElementById('customer-lookup-results');
-  if (!raw) {
-    container.innerHTML = `<p class="text-center py-4 text-xs text-rose-600 font-bold">請輸入完整手機號碼或訂單編號</p>`;
+  if (!raw || raw.replace(/[-\s]/g, '').length < 8) {
+    container.innerHTML = `<p class="text-center py-4 text-xs text-rose-600 font-bold">請輸入完整手機號碼（至少 8 碼）或完整訂單編號</p>`;
     return;
   }
   if (/^dg/i.test(raw.replace(/[-\s]/g, '')) && rawVerify.replace(/[-\s]/g, '').length < 4) {
@@ -1457,22 +1501,6 @@ async function sendCustomerSupportMessage(e) {
   showToast('客服留言已送出並同步雲端！', 'success');
 }
 
-function getRecentGuestOrderIds() {
-  try {
-    return JSON.parse(localStorage.getItem('donggan_guest_recent_orders_v1') || '[]');
-  } catch (e) {
-    return [];
-  }
-}
-
-function recordGuestRecentOrderId(orderId) {
-  const list = getRecentGuestOrderIds();
-  if (!list.includes(orderId)) {
-    list.unshift(orderId);
-    localStorage.setItem('donggan_guest_recent_orders_v1', JSON.stringify(list.slice(0, 10)));
-  }
-}
-
 async function refreshMyOrdersFromCloud() {
   if (db) {
     const ok = await syncAllFromSupabase();
@@ -1488,22 +1516,19 @@ function renderMyOrdersDashboard() {
   const grid = document.getElementById('my-orders-cards-grid');
   if (!section || !titleEl || !subEl || !grid) return;
 
-  let myOrders = [];
-  if (AppState.currentMember) {
-    const m = AppState.currentMember;
-    const cleanMemberPhone = (m.phone || '').replace(/[-\s]/g, '');
-    myOrders = AppState.orders.filter(o =>
-      (o.memberUsername && o.memberUsername === m.username) ||
-      (cleanMemberPhone && (o.customerPhone || '').replace(/[-\s]/g, '') === cleanMemberPhone)
-    );
-    titleEl.textContent = `${m.name} (${myOrders.length})`;
-    subEl.textContent = getLangPack().myOrdersSubtitle;
-  } else {
-    const guestIds = getRecentGuestOrderIds();
-    myOrders = AppState.orders.filter(o => guestIds.includes(o.orderId));
-    titleEl.textContent = `${getLangPack().myOrdersTitle} (${myOrders.length})`;
-    subEl.textContent = getLangPack().myOrdersSubtitle;
+  if (!AppState.currentMember) {
+    section.classList.add('hidden');
+    return;
   }
+
+  const m = AppState.currentMember;
+  const cleanMemberPhone = (m.phone || '').replace(/[-\s]/g, '');
+  const myOrders = AppState.orders.filter(o =>
+    (o.memberUsername && o.memberUsername === m.username) ||
+    (cleanMemberPhone && (o.customerPhone || '').replace(/[-\s]/g, '') === cleanMemberPhone)
+  );
+  titleEl.textContent = `${m.name} (${myOrders.length})`;
+  subEl.textContent = getLangPack().myOrdersSubtitle;
 
   if (myOrders.length === 0) {
     section.classList.add('hidden');
@@ -1587,16 +1612,73 @@ function clearReceiptCard() {
   showToast('已清除訂購單憑證顯示', 'info');
 }
 
-// --- 6 格幸運折扣輪盤 ---
+// --- 6 格幸運折扣輪盤（限登入會員・每日限抽 1 次防洗次數） ---
+function getTaipeiTodayKey() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+}
+
+function getMemberWheelLogMap() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.WHEEL_SPIN_LOG) || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveMemberWheelLogMap(map) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.WHEEL_SPIN_LOG, JSON.stringify(map));
+  } catch (e) {}
+}
+
+function hasMemberSpunWheelToday(username) {
+  if (!username) return false;
+  const map = getMemberWheelLogMap();
+  const entry = map[username];
+  return !!(entry && entry.date === getTaipeiTodayKey());
+}
+
+function syncMemberWheelState() {
+  if (!AppState.currentMember) {
+    AppState.activeWheelDiscount = null;
+    return;
+  }
+  const username = AppState.currentMember.username;
+  const map = getMemberWheelLogMap();
+  const entry = map[username];
+  if (entry && entry.date === getTaipeiTodayKey() && !entry.used && entry.prize) {
+    AppState.activeWheelDiscount = entry.prize;
+  } else {
+    AppState.activeWheelDiscount = null;
+  }
+}
+
+function consumeMemberWheelDiscount() {
+  if (!AppState.currentMember) return;
+  const username = AppState.currentMember.username;
+  const map = getMemberWheelLogMap();
+  if (map[username]) {
+    map[username].used = true;
+    saveMemberWheelLogMap(map);
+  }
+  AppState.activeWheelDiscount = null;
+}
+
 function openLuckyWheelModal() {
   if (AppState.wheelConfig && AppState.wheelConfig.enabled === false) {
     showToast('目前輪盤抽獎活動尚未開放喔！', 'info');
     return;
   }
+  if (!AppState.currentMember) {
+    openLoginRequiredModal('wheel');
+    return;
+  }
+  syncMemberWheelState();
   const modal = document.getElementById('lucky-wheel-modal');
   if (!modal) return;
   modal.classList.remove('hidden');
   drawLuckyWheelCanvas();
+  updateWheelQuotaUI();
   updateWheelResultBox();
 }
 
@@ -1604,6 +1686,31 @@ function closeLuckyWheelModal() {
   if (AppState.isWheelSpinning) return;
   const modal = document.getElementById('lucky-wheel-modal');
   if (modal) modal.classList.add('hidden');
+}
+
+function updateWheelQuotaUI() {
+  const bar = document.getElementById('wheel-quota-status-bar');
+  const spinBtn = document.getElementById('btn-spin-wheel');
+  const alreadySpun = AppState.currentMember && hasMemberSpunWheelToday(AppState.currentMember.username);
+
+  if (bar) {
+    bar.textContent = alreadySpun
+      ? '今日剩餘抽獎次數：0 / 1 次（今日已使用完畢，明日再來喔！）'
+      : '今日剩餘抽獎次數：1 / 1 次（會員專屬）';
+    bar.className = alreadySpun
+      ? 'rounded-xl bg-slate-100 border border-slate-300 px-3 py-1.5 text-xs font-black text-slate-600'
+      : 'rounded-xl bg-amber-100/80 border border-amber-300 px-3 py-1.5 text-xs font-black text-amber-900';
+  }
+  if (spinBtn && !AppState.isWheelSpinning) {
+    spinBtn.disabled = !!alreadySpun;
+    if (alreadySpun) {
+      spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      spinBtn.innerHTML = '今日<br/>已抽過';
+    } else {
+      spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      spinBtn.innerHTML = '開始<br/>抽獎';
+    }
+  }
 }
 
 function drawLuckyWheelCanvas() {
@@ -1654,10 +1761,37 @@ function drawLuckyWheelCanvas() {
 }
 
 function spinLuckyWheel() {
+  if (!AppState.currentMember) {
+    closeLuckyWheelModal();
+    openLoginRequiredModal('wheel');
+    return;
+  }
+  const username = AppState.currentMember.username;
+  if (hasMemberSpunWheelToday(username)) {
+    updateWheelQuotaUI();
+    showToast('每位會員每日限抽 1 次折扣輪盤，今日額度已用完囉！', 'warning');
+    return;
+  }
   if (AppState.isWheelSpinning) return;
+
   const slots = (AppState.wheelConfig && AppState.wheelConfig.slots) || DEFAULT_WHEEL_CONFIG.slots;
   const winIdx = Math.floor(Math.random() * 6);
   const wonSlot = slots[winIdx];
+
+  const prizeObj = {
+    label: wonSlot.label || `${wonSlot.discountFold} 折`,
+    discountFold: parseFloat(wonSlot.discountFold) || 9.0,
+    wonAt: new Date().toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei' })
+  };
+
+  // 啟動轉盤當下即寫入今日已抽紀錄，防止重整頁面洗次數
+  const logMap = getMemberWheelLogMap();
+  logMap[username] = {
+    date: getTaipeiTodayKey(),
+    used: false,
+    prize: prizeObj
+  };
+  saveMemberWheelLogMap(logMap);
 
   AppState.isWheelSpinning = true;
   const spinBtn = document.getElementById('btn-spin-wheel');
@@ -1679,16 +1813,8 @@ function spinLuckyWheel() {
 
   setTimeout(() => {
     AppState.isWheelSpinning = false;
-    if (spinBtn) {
-      spinBtn.disabled = false;
-      spinBtn.classList.remove('opacity-60');
-    }
-    AppState.activeWheelDiscount = {
-      label: wonSlot.label || `${wonSlot.discountFold} 折`,
-      discountFold: parseFloat(wonSlot.discountFold) || 9.0,
-      wonAt: new Date().toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei' })
-    };
-    sessionStorage.setItem(STORAGE_KEYS.WHEEL_WIN, JSON.stringify(AppState.activeWheelDiscount));
+    AppState.activeWheelDiscount = prizeObj;
+    updateWheelQuotaUI();
     updateWheelResultBox();
     renderCart();
     showToast(`🎉 恭喜抽中【${AppState.activeWheelDiscount.label}】！購物車已自動套用折扣`, 'success');
@@ -1699,7 +1825,7 @@ function updateWheelResultBox() {
   const box = document.getElementById('wheel-result-banner');
   const txt = document.getElementById('wheel-result-text');
   if (!box || !txt) return;
-  if (AppState.activeWheelDiscount) {
+  if (AppState.currentMember && AppState.activeWheelDiscount) {
     box.classList.remove('hidden');
     txt.textContent = `恭喜抽中【${AppState.activeWheelDiscount.label}】！已自動套用至右側購物車並即時試算折扣。`;
   } else {
@@ -1709,10 +1835,9 @@ function updateWheelResultBox() {
 
 function clearActiveWheelDiscount() {
   AppState.activeWheelDiscount = null;
-  sessionStorage.removeItem(STORAGE_KEYS.WHEEL_WIN);
   updateWheelResultBox();
   renderCart();
-  showToast('已取消輪盤折扣券', 'info');
+  showToast('已暫時取消套用輪盤折扣券', 'info');
 }
 
 // --- Q版小恐龍看板店長 ---

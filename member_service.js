@@ -1,6 +1,28 @@
 // =========================================================================
-// member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.7 資安強化版)
+// member_service.js - 「動感的美」會員中心與企業 B2B 配送資料自動帶入 (v2.8 分離登入登出＋權限控管版)
 // =========================================================================
+function openMemberLoginModal() {
+  document.getElementById('member-auth-modal').classList.remove('hidden');
+  if (AppState.currentMember) {
+    openMemberAuthModal();
+    return;
+  }
+  document.getElementById('member-profile-panel').classList.add('hidden');
+  document.getElementById('member-guest-panel').classList.remove('hidden');
+  switchMemberAuthTab('login');
+}
+
+function openMemberRegisterModal() {
+  document.getElementById('member-auth-modal').classList.remove('hidden');
+  if (AppState.currentMember) {
+    openMemberAuthModal();
+    return;
+  }
+  document.getElementById('member-profile-panel').classList.add('hidden');
+  document.getElementById('member-guest-panel').classList.remove('hidden');
+  switchMemberAuthTab('register');
+}
+
 async function openMemberAuthModal() {
   document.getElementById('member-auth-modal').classList.remove('hidden');
   if (AppState.currentMember) {
@@ -115,6 +137,8 @@ async function handleMemberRegister(e) {
     await setLoggedInMember(safeMember);
     closeMemberAuthModal();
     showToast(`註冊成功！歡迎 ${name}`, 'success');
+  } else {
+    AppState.members = AppState.members.filter(m => m.username !== username);
   }
 }
 
@@ -143,7 +167,7 @@ async function handleMemberLogin(e) {
       const mapped = mapMemberFromDB(data.member);
       await setLoggedInMember(mapped);
       closeMemberAuthModal();
-      showToast('會員登入成功！已自動帶入常用配送資訊', 'success');
+      showToast('會員登入成功！已解鎖訂購與輪盤抽獎功能', 'success');
       return;
     }
     showToast('雲端驗證服務暫時異常：' + (error ? error.message : '請稍後再試'), 'warning');
@@ -159,26 +183,39 @@ async function setLoggedInMember(m) {
   AppState.currentMember = safeCopy;
   sessionStorage.setItem(STORAGE_KEYS.CURRENT_MEMBER, safeCopy.username);
   if (db) await syncAllFromSupabase();
+  if (typeof syncMemberWheelState === 'function') syncMemberWheelState();
   updateMemberHeaderUI();
   applyMemberAutoFill();
   renderPersonalizationBar();
+  if (typeof renderCart === 'function') renderCart();
   if (typeof renderMyOrdersDashboard === 'function') renderMyOrdersDashboard();
 }
 
 function memberLogout() {
   AppState.currentMember = null;
+  AppState.activeWheelDiscount = null;
   sessionStorage.removeItem(STORAGE_KEYS.CURRENT_MEMBER);
   updateMemberHeaderUI();
   renderPersonalizationBar();
+  if (typeof renderCart === 'function') renderCart();
   if (typeof renderMyOrdersDashboard === 'function') renderMyOrdersDashboard();
   closeMemberAuthModal();
-  showToast('已安全登出會員', 'info');
+  showToast('已安全登出會員帳號', 'info');
 }
 
 function updateMemberHeaderUI() {
-  const el = document.getElementById('header-member-label');
-  if (el) {
-    el.textContent = AppState.currentMember ? `${AppState.currentMember.name} (${getLangPack().navMember})` : getLangPack().navMember;
+  const guestGroup = document.getElementById('header-guest-auth-group');
+  const memberGroup = document.getElementById('header-member-auth-group');
+  const memberLabel = document.getElementById('header-member-label');
+  const pack = getLangPack();
+
+  if (AppState.currentMember) {
+    if (guestGroup) guestGroup.classList.add('hidden');
+    if (memberGroup) memberGroup.classList.remove('hidden');
+    if (memberLabel) memberLabel.textContent = `${AppState.currentMember.name} (${pack.navMemberCenter || '會員中心'})`;
+  } else {
+    if (guestGroup) guestGroup.classList.remove('hidden');
+    if (memberGroup) memberGroup.classList.add('hidden');
   }
 }
 
@@ -221,7 +258,7 @@ async function saveMemberProfileSettings(e) {
   showToast('常用配送與企業統編資料已儲存！', 'success');
 }
 
-// v2.7 新增：第一步申請一次性驗證碼 (OTP)
+// 申請一次性驗證碼 (OTP)
 async function lookupAndResetMemberAccount() {
   const phone = document.getElementById('rec-phone').value.trim();
   const email = document.getElementById('rec-email').value.trim();
@@ -256,7 +293,7 @@ async function lookupAndResetMemberAccount() {
   showToast('已核發一次性密碼重設驗證碼！', 'success');
 }
 
-// v2.7 新增：第二步核對 OTP 並重設密碼
+// 核對 OTP 並重設密碼
 async function confirmMemberPasswordReset() {
   const phone = document.getElementById('rec-phone').value.trim();
   const email = document.getElementById('rec-email').value.trim();

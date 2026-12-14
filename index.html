@@ -50,7 +50,6 @@
           <div class="flex items-center gap-2">
             <h1 id="ui-shop-name" class="text-lg sm:text-2xl font-black text-slate-800">動感的美</h1>
             <span data-i18n="brandBadge" class="hidden md:inline-block px-2 py-0.5 text-xs font-bold rounded-full bg-sky-100 text-sky-700">台灣製造・箱裝水專賣</span>
-            <span id="db-status-badge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600">連線中...</span>
           </div>
           <p data-i18n="brandSub" class="text-[11px] sm:text-xs text-slate-600 font-medium">動感的美・加吉利品牌箱購 • 288cc / 600cc / 1500cc 專車直送 💧</p>
         </div>
@@ -96,10 +95,29 @@
           <span data-i18n="navFortune">今日喝水籤</span>
         </button>
 
-        <button type="button" onclick="openMemberAuthModal()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs">
-          <i class="ph-bold ph-user-circle text-base"></i>
-          <span id="header-member-label" data-i18n="navMember">會員登入/註冊</span>
-        </button>
+        <!-- 未登入：獨立「會員登入」與「免費註冊」按鈕 -->
+        <div id="header-guest-auth-group" class="flex items-center gap-1.5">
+          <button type="button" onclick="openMemberLoginModal()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs">
+            <i class="ph-bold ph-sign-in text-base"></i>
+            <span data-i18n="navLoginBtn">會員登入</span>
+          </button>
+          <button type="button" onclick="openMemberRegisterModal()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs">
+            <i class="ph-bold ph-user-plus text-base"></i>
+            <span data-i18n="navRegisterBtn">免費註冊</span>
+          </button>
+        </div>
+
+        <!-- 已登入：獨立「會員中心」與「安全登出」按鈕分開擺放 -->
+        <div id="header-member-auth-group" class="hidden flex items-center gap-1.5">
+          <button type="button" onclick="openMemberAuthModal()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs">
+            <i class="ph-bold ph-user-circle text-base"></i>
+            <span id="header-member-label">會員中心</span>
+          </button>
+          <button type="button" onclick="memberLogout()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs">
+            <i class="ph-bold ph-sign-out text-base"></i>
+            <span data-i18n="navLogoutBtn">登出</span>
+          </button>
+        </div>
 
         <button type="button" onclick="openCustomerLookupModal()" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs flex items-center gap-1">
           <i class="ph-bold ph-receipt text-base"></i>
@@ -136,7 +154,7 @@
 
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="hero-wheel-btn" onclick="openLuckyWheelModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
-                  <i class="ph-fill ph-gift text-lg"></i> <span data-i18n="btnWheel">🎡 幸運折扣輪盤</span>
+                  <i class="ph-fill ph-gift text-lg"></i> <span data-i18n="btnWheel">🎡 幸運折扣輪盤 (會員每日1次)</span>
                 </button>
                 <button type="button" onclick="openWaterFortuneModal()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs">
                   <i class="ph-fill ph-magic-wand text-lg"></i> <span data-i18n="btnFortune">抽取今日喝水籤</span>
@@ -307,57 +325,74 @@
                 </div>
               </div>
 
+              <!-- 未登入會員禁止訂購提示區 -->
+              <div id="checkout-login-lock-banner" class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 space-y-2.5 text-xs">
+                <div class="flex items-start gap-2.5">
+                  <i class="ph-fill ph-lock-key text-amber-600 text-xl shrink-0 mt-0.5"></i>
+                  <div class="space-y-1">
+                    <p class="font-black text-slate-800 text-sm">尚未登入會員，無法進行訂購</p>
+                    <p class="text-slate-600 leading-relaxed">為確保專車配送聯絡與訂單安全，請先登入或免費註冊會員帳號後，即可填寫配送資料並送出訂購單。</p>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button type="button" onclick="openMemberLoginModal()" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs shadow-2xs">立即會員登入</button>
+                  <button type="button" onclick="openMemberRegisterModal()" class="py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs shadow-2xs">免費註冊會員</button>
+                </div>
+              </div>
+
               <form id="checkout-form" onsubmit="handleOrderSubmit(event)" class="space-y-3 pt-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-sm font-black text-slate-800 flex items-center gap-1.5">
-                    <i class="ph-fill ph-map-pin text-rose-500 text-base"></i> <span data-i18n="deliveryFormTitle">收件與專車配送資料</span>
-                  </span>
-                  <button type="button" onclick="fillCustomerDemoData()" data-i18n="fillDemo" class="text-xs font-bold text-sky-700 hover:underline">填入範例</button>
-                </div>
+                <fieldset id="checkout-form-fieldset" class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-black text-slate-800 flex items-center gap-1.5">
+                      <i class="ph-fill ph-map-pin text-rose-500 text-base"></i> <span data-i18n="deliveryFormTitle">收件與專車配送資料</span>
+                    </span>
+                    <button type="button" onclick="fillCustomerDemoData()" data-i18n="fillDemo" class="text-xs font-bold text-sky-700 hover:underline">填入範例</button>
+                  </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label for="cust-name" data-i18n="fieldName" class="block text-xs font-bold text-slate-700 mb-1">訂購人 / 公司抬頭 *</label>
-                    <input type="text" id="cust-name" maxlength="80" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="cust-name" data-i18n="fieldName" class="block text-xs font-bold text-slate-700 mb-1">訂購人 / 公司抬頭 *</label>
+                      <input type="text" id="cust-name" maxlength="80" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold disabled:bg-slate-100 disabled:text-slate-400" />
+                    </div>
+                    <div>
+                      <label for="cust-phone" data-i18n="fieldPhone" class="block text-xs font-bold text-slate-700 mb-1">聯絡手機 *</label>
+                      <input type="tel" id="cust-phone" maxlength="25" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold disabled:bg-slate-100 disabled:text-slate-400" />
+                    </div>
                   </div>
-                  <div>
-                    <label for="cust-phone" data-i18n="fieldPhone" class="block text-xs font-bold text-slate-700 mb-1">聯絡手機 *</label>
-                    <input type="tel" id="cust-phone" maxlength="25" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
-                  </div>
-                </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label for="cust-area" data-i18n="fieldArea" class="block text-xs font-bold text-slate-700 mb-1">配送路線區域 *</label>
-                    <select id="cust-area" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold bg-white"></select>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label for="cust-area" data-i18n="fieldArea" class="block text-xs font-bold text-slate-700 mb-1">配送路線區域 *</label>
+                      <select id="cust-area" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold bg-white disabled:bg-slate-100 disabled:text-slate-400"></select>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label for="cust-address" data-i18n="fieldAddress" class="block text-xs font-bold text-slate-700 mb-1">詳細送貨地址 *</label>
+                      <input type="text" id="cust-address" maxlength="180" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold disabled:bg-slate-100 disabled:text-slate-400" />
+                    </div>
                   </div>
-                  <div class="sm:col-span-2">
-                    <label for="cust-address" data-i18n="fieldAddress" class="block text-xs font-bold text-slate-700 mb-1">詳細送貨地址 *</label>
-                    <input type="text" id="cust-address" maxlength="180" required oninput="updateUXProgressStep()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold" />
-                  </div>
-                </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div>
-                    <label for="cust-elevator" data-i18n="fieldElevator" class="block text-[11px] font-bold text-slate-600 mb-1">搬運條件</label>
-                    <select id="cust-elevator" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label for="cust-elevator" data-i18n="fieldElevator" class="block text-[11px] font-bold text-slate-600 mb-1">搬運條件</label>
+                      <select id="cust-elevator" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white disabled:bg-slate-100 disabled:text-slate-400"></select>
+                    </div>
+                    <div>
+                      <label for="cust-timeslot" data-i18n="fieldTimeslot" class="block text-[11px] font-bold text-slate-600 mb-1">希望配送時段</label>
+                      <select id="cust-timeslot" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white disabled:bg-slate-100 disabled:text-slate-400"></select>
+                    </div>
                   </div>
-                  <div>
-                    <label for="cust-timeslot" data-i18n="fieldTimeslot" class="block text-[11px] font-bold text-slate-600 mb-1">希望配送時段</label>
-                    <select id="cust-timeslot" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
-                  </div>
-                </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div>
-                    <label for="cust-payment" data-i18n="fieldPayment" class="block text-[11px] font-bold text-slate-600 mb-1">付款方式</label>
-                    <select id="cust-payment" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label for="cust-payment" data-i18n="fieldPayment" class="block text-[11px] font-bold text-slate-600 mb-1">付款方式</label>
+                      <select id="cust-payment" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white disabled:bg-slate-100 disabled:text-slate-400"></select>
+                    </div>
+                    <div>
+                      <label for="cust-note" data-i18n="fieldNote" class="block text-[11px] font-bold text-slate-600 mb-1">統編 / 配送備註</label>
+                      <input type="text" id="cust-note" maxlength="160" placeholder="例：統編 12345678" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white disabled:bg-slate-100 disabled:text-slate-400" />
+                    </div>
                   </div>
-                  <div>
-                    <label for="cust-note" data-i18n="fieldNote" class="block text-[11px] font-bold text-slate-600 mb-1">統編 / 配送備註</label>
-                    <input type="text" id="cust-note" maxlength="160" placeholder="例：統編 12345678" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
-                  </div>
-                </div>
+                </fieldset>
 
                 <button type="submit" id="btn-submit-order" class="w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-base shadow-sm transition flex items-center justify-center gap-2">
                   <i class="ph-fill ph-paper-plane-tilt text-xl"></i> <span>確認送出訂購單</span>
@@ -541,7 +576,7 @@
           </div>
           <div class="flex gap-2">
             <button type="button" onclick="openSupportModal()" class="flex-1 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs">💬 線上批發專案詢價</button>
-            <button type="button" onclick="openMemberAuthModal()" class="flex-1 py-3 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-black text-xs">👤 註冊企業會員</button>
+            <button type="button" onclick="openMemberRegisterModal()" class="flex-1 py-3 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-black text-xs">👤 註冊企業會員</button>
           </div>
         </div>
       </div>
@@ -736,7 +771,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-rose-100 pb-3">
           <div>
             <h3 class="text-lg font-black text-slate-800">🎡 6 格幸運折扣輪盤獎項設定</h3>
-            <p class="text-slate-500">可自由設定 6 格的顯示名稱與折數（支援小數點，例如填 5.5 代表 5.5 折），客戶抽中後購物車立即計算折扣</p>
+            <p class="text-slate-500">可自由設定 6 格的顯示名稱與折數（支援小數點，例如填 5.5 代表 5.5 折），會員每日限抽 1 次，抽中後購物車立即計算折扣</p>
           </div>
           <label class="inline-flex items-center gap-2 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-200 font-black text-rose-700 cursor-pointer">
             <input type="checkbox" id="wheel-enabled-toggle" checked class="w-4 h-4 accent-rose-600" />
@@ -886,21 +921,25 @@
     </div>
   </div>
 
-  <!-- 彈出視窗 0.5：6 格幸運折扣輪盤 -->
+  <!-- 彈出視窗 0.5：6 格幸運折扣輪盤（限登入會員・每日限抽 1 次） -->
   <div id="lucky-wheel-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 flex items-center justify-center p-4">
     <div class="bg-gradient-to-b from-rose-50 via-white to-amber-50 rounded-3xl border-2 border-rose-300 shadow-2xl max-w-md w-full p-6 space-y-4 text-center animate-pop">
       <div class="flex items-center justify-between border-b border-rose-200 pb-3">
         <div class="text-left">
           <h4 class="text-base sm:text-lg font-black text-slate-800">🎡 動感的美 • 幸運折扣輪盤</h4>
-          <p class="text-xs text-slate-500">轉出專屬折扣，立即套用至您的訂購單！</p>
+          <p class="text-xs text-slate-500">會員專屬福利（每位會員每日限抽 1 次，不可重複重抽）</p>
         </div>
         <button type="button" onclick="closeLuckyWheelModal()" class="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+      </div>
+
+      <div id="wheel-quota-status-bar" class="rounded-xl bg-amber-100/80 border border-amber-300 px-3 py-1.5 text-xs font-black text-amber-900">
+        今日剩餘抽獎次數：1 / 1 次
       </div>
 
       <div class="relative w-72 h-72 mx-auto flex items-center justify-center">
         <div class="absolute -top-2 z-20 w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-rose-600 drop-shadow"></div>
         <canvas id="lucky-wheel-canvas" width="280" height="280" class="rounded-full shadow-lg"></canvas>
-        <button type="button" id="btn-spin-wheel" onclick="spinLuckyWheel()" class="absolute z-10 w-16 h-16 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-300 border-4 border-amber-300 font-black text-xs shadow-lg flex items-center justify-center">
+        <button type="button" id="btn-spin-wheel" onclick="spinLuckyWheel()" class="absolute z-10 w-16 h-16 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-300 border-4 border-amber-300 font-black text-xs shadow-lg flex items-center justify-center transition">
           開始<br/>抽獎
         </button>
       </div>
@@ -929,7 +968,7 @@
             <h5 id="member-profile-greeting" class="font-black text-base text-slate-800 mt-1">你好！</h5>
             <p id="member-profile-stats" class="text-slate-600 font-bold"></p>
           </div>
-          <button type="button" onclick="memberLogout()" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold">登出</button>
+          <button type="button" onclick="memberLogout()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">安全登出</button>
         </div>
 
         <form onsubmit="saveMemberProfileSettings(event)" class="space-y-2.5">
@@ -1233,24 +1272,27 @@
     </div>
   </div>
 
-  <!-- 彈出視窗 8：未登入下單攔截提示框 -->
+  <!-- 彈出視窗 8：未登入攔截提示框 -->
   <div id="login-required-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border-2 border-amber-300 shadow-2xl max-w-sm w-full p-6 space-y-4 text-center animate-pop">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
         <i class="ph-fill ph-lock-key text-3xl"></i>
       </div>
       <div class="space-y-1.5">
-        <h4 class="text-lg font-black text-slate-800">請登入會員再下單</h4>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          為保障配送與訂單安全，需先登入或註冊「動感的美」會員帳號後才能送出訂購單喔！
+        <h4 id="login-req-title" class="text-lg font-black text-slate-800">請登入會員再進行操作</h4>
+        <p id="login-req-desc" class="text-xs text-slate-600 leading-relaxed">
+          為保障配送與活動公平性，需先登入或註冊「動感的美」會員帳號後才能繼續喔！
         </p>
       </div>
       <div class="flex flex-col gap-2 pt-1">
         <button type="button" onclick="proceedToMemberLoginFromPrompt()" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm shadow-xs">
-          立即前往登入 / 註冊會員
+          立即前往會員登入
         </button>
-        <button type="button" onclick="closeLoginRequiredModal()" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
-          先繼續瀏覽商品
+        <button type="button" onclick="proceedToMemberRegisterFromPrompt()" class="w-full py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs">
+          免費註冊新會員
+        </button>
+        <button type="button" onclick="closeLoginRequiredModal()" class="w-full py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+          先繼續瀏覽
         </button>
       </div>
     </div>
@@ -1271,6 +1313,7 @@
       if (db) {
         await syncAllFromSupabase();
       }
+      if (typeof syncMemberWheelState === 'function') syncMemberWheelState();
       applySiteLanguage(AppState.lang);
       const heroWheelBtn = document.getElementById('hero-wheel-btn');
       if (heroWheelBtn && AppState.wheelConfig) heroWheelBtn.classList.toggle('hidden', AppState.wheelConfig.enabled === false);
